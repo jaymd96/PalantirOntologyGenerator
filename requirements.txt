@@ -4,9 +4,11 @@
 # LLM Integration (for foundry_describe_cli.py)
 anthropic>=0.18.0
 
-# Foundry SDK (optional - for applying schema updates)
-# Uncomment if you want to apply descriptions to Foundry:
-# foundry-platform-sdk
+# Foundry SDK (for foundry_agent.py and schema updates)
+foundry-platform-sdk>=2.0.0
+
+# CSV processing and data analysis
+pandas>=2.0.0
 
 # Note: Other tools (ontology_cli.py, foundry_dataset_cli.py, etc.)
 # have no external dependencies beyond Python standard library

@@ -1,0 +1,508 @@
+================================================================================
+FOUNDRY AGENT - INTERACTIVE CSV UPLOAD & ONTOLOGY SYNC
+================================================================================
+
+The Foundry Agent is an interactive tool for uploading CSV files to Palantir
+Foundry and automatically syncing them with ontology definitions.
+
+FEATURES:
+- Discovers and analyzes CSV files
+- Auto-infers column types and relationships
+- Uploads CSVs to Foundry datasets
+- Creates folder/project structure
+- Auto-syncs ontology with new datasets
+- Persists RIDs across sessions
+- Search and navigation capabilities
+
+================================================================================
+QUICK START
+================================================================================
+
+1. CONFIGURE FOUNDRY AUTHENTICATION
+
+   # Using Foundry CLI
+   foundry-cli configure --hostname mycompany.palantirfoundry.com --token <token>
+
+   # Or set environment variable
+   export FOUNDRY_TOKEN="your-token-here"
+
+2. INTERACTIVE MODE (Recommended)
+
+   # Basic usage
+   pixi run agent --csv-dir ./my-data --ontology my_ontology.json
+
+   # With existing parent folder
+   pixi run agent --csv-dir ./my-data --ontology my_ontology.json
+
+   # The agent will:
+   # - Discover CSV files
+   # - Analyze schemas
+   # - Ask for target Foundry folder
+   # - Preview upload plan
+   # - Upload datasets
+   # - Sync ontology
+
+3. AUTOMATIC MODE (No prompts)
+
+   pixi run agent --csv-dir ./my-data \
+                  --ontology my_ontology.json \
+                  --parent-folder ri.foundry.main.folder.abc... \
+                  --auto
+
+4. ANALYZE ONLY (No upload)
+
+   pixi run agent --csv-dir ./my-data --analyze-only
+
+5. VIEW STATE
+
+   pixi run agent --summary
+
+================================================================================
+USAGE PATTERNS
+================================================================================
+
+PATTERN 1: Upload CSVs and Create Ontology
+------------------------------------------
+
+# Step 1: Analyze CSVs
+pixi run agent --csv-dir ./data --analyze-only
+
+# Step 2: Upload to Foundry
+pixi run agent --csv-dir ./data --ontology new_ontology.json
+
+# Step 3: Agent will:
+#   - Create folder structure
+#   - Upload all CSVs as datasets
+#   - Auto-generate object types
+#   - Add properties from columns
+#   - Infer and add relationships
+
+
+PATTERN 2: Upload to Existing Folder
+-------------------------------------
+
+# Option A: Use folder path (agent will find RID)
+pixi run agent --csv-dir ./data --ontology my_ontology.json
+# When prompted, enter folder path: /My Org/My Project/Data
+
+# Option B: Use folder RID directly
+pixi run agent --csv-dir ./data \
+               --ontology my_ontology.json \
+               --parent-folder ri.foundry.main.folder.abc... \
+               --auto
+
+
+PATTERN 3: Incremental Updates
+-------------------------------
+
+# Upload new CSVs without re-uploading existing ones
+pixi run agent --csv-dir ./new-data --ontology my_ontology.json
+
+# Agent checks .foundry-state.json and skips already uploaded files
+
+
+PATTERN 4: Search and Discover
+-------------------------------
+
+# Find folder by path
+python -c "
+from foundry_uploader import FoundryUploader
+from foundry_platform_sdk import FoundryClient
+
+client = FoundryClient()
+uploader = FoundryUploader(client)
+
+# Find resource by path
+resource = uploader.get_resource_by_path('/My Org/Analytics/Q4 Data')
+print(f'RID: {resource[\"rid\"]}')
+
+# List folder contents
+children = uploader.list_folder_children(resource['rid'])
+for child in children:
+    print(f'{child[\"display_name\"]}: {child[\"type\"]}')
+"
+
+================================================================================
+COMPONENTS
+================================================================================
+
+1. FOUNDRY STATE MANAGER (foundry_state_manager.py)
+   - Tracks RIDs in .foundry-state.json
+   - Remembers uploaded datasets
+   - Stores folder/project mappings
+   - Records upload history
+   - Tracks ontology sync status
+
+   Commands:
+   python foundry_state_manager.py summary
+   python foundry_state_manager.py clear
+   python foundry_state_manager.py export backup.json
+
+2. CSV SCHEMA ANALYZER (csv_schema_analyzer.py)
+   - Analyzes CSV column types
+   - Infers Foundry schema types
+   - Detects primary keys
+   - Finds foreign key relationships
+   - Generates ontology properties
+
+   Usage:
+   python csv_schema_analyzer.py data.csv
+
+3. FOUNDRY UPLOADER (foundry_uploader.py)
+   - Wraps Foundry Platform SDK
+   - Creates folders, projects, datasets
+   - Uploads CSV files
+   - Manages transactions
+   - Search and navigation
+
+   Methods:
+   - create_folder(name, parent_folder_rid)
+   - create_dataset(name, parent_folder_rid, schema)
+   - upload_csv(csv_file, dataset_name, ...)
+   - get_resource_by_path(path)
+   - list_folder_children(folder_rid)
+   - find_datasets_in_folder(folder_rid, recursive=True)
+   - search_folder_by_name(folder_name)
+   - list_spaces()
+
+4. ONTOLOGY SYNCHRONIZER (ontology_sync.py)
+   - Syncs datasets to ontology
+   - Auto-generates object types
+   - Adds properties from CSV columns
+   - Infers relationships
+   - Uses transactional updates
+
+   Commands:
+   python ontology_sync.py my_ontology.json preview MyDataset data.csv
+   python ontology_sync.py my_ontology.json sync MyDataset data.csv
+
+================================================================================
+TYPE MAPPINGS
+================================================================================
+
+CSV/Pandas Type → Foundry Type → Ontology Type
+-----------------------------------------------
+int64           → LONG         → LONG
+int32           → INTEGER      → INTEGER
+float64         → DOUBLE       → DOUBLE
+float32         → FLOAT        → FLOAT
+bool            → BOOLEAN      → BOOLEAN
+object (text)   → STRING       → STRING
+datetime64      → TIMESTAMP    → TIMESTAMP
+
+SPECIAL CASES:
+- Columns with "date" in name → TIMESTAMP
+- Columns with "rid" suffix   → STRING
+- True/False text values       → BOOLEAN
+- Numeric strings              → LONG or DOUBLE
+
+================================================================================
+STATE FILE (.foundry-state.json)
+================================================================================
+
+Structure:
+{
+  "version": "1.0",
+  "datasets": {
+    "Products": {
+      "rid": "ri.foundry.main.dataset.abc...",
+      "csv_file": "./data/products.csv",
+      "parent_folder_rid": "ri.foundry.main.folder.xyz...",
+      "created_at": "2025-01-19T12:00:00"
+    }
+  },
+  "folders": {
+    "Supply Chain Data": {
+      "rid": "ri.foundry.main.folder.xyz...",
+      "created_at": "2025-01-19T12:00:00"
+    }
+  },
+  "csv_mappings": {
+    "./data/products.csv": {
+      "dataset_name": "Products",
+      "dataset_rid": "ri.foundry.main.dataset.abc..."
+    }
+  },
+  "upload_history": [...],
+  "ontology_sync": {
+    "last_sync": "2025-01-19T12:30:00",
+    "ontology_file": "my_ontology.json",
+    "synced_datasets": ["Products", "Suppliers"]
+  }
+}
+
+================================================================================
+SEARCH & NAVIGATION EXAMPLES
+================================================================================
+
+1. FIND RESOURCE BY PATH
+
+   from foundry_uploader import FoundryUploader
+   from foundry_platform_sdk import FoundryClient
+
+   client = FoundryClient()
+   uploader = FoundryUploader(client)
+
+   # Find folder/dataset by full path
+   resource = uploader.get_resource_by_path("/My Org/Analytics/Sales Data")
+   print(f"RID: {resource['rid']}")
+   print(f"Type: {resource['type']}")
+
+2. LIST FOLDER CONTENTS
+
+   # List all items in a folder
+   children = uploader.list_folder_children("ri.foundry.main.folder.abc...")
+
+   for child in children:
+       print(f"{child['display_name']}: {child['type']}")
+
+3. FIND ALL DATASETS RECURSIVELY
+
+   # Find datasets in folder and subfolders
+   datasets = uploader.find_datasets_in_folder(
+       folder_rid="ri.foundry.main.folder.abc...",
+       recursive=True
+   )
+
+   print(f"Found {len(datasets)} datasets")
+   for ds in datasets:
+       print(f"  {ds['display_name']}: {ds['rid']}")
+
+4. LIST ALL SPACES
+
+   spaces = uploader.list_spaces()
+
+   for space in spaces:
+       print(f"{space['display_name']}: {space['rid']}")
+
+5. SEARCH FOR FOLDER BY NAME
+
+   folder_rid = uploader.search_folder_by_name(
+       folder_name="Analytics",
+       parent_path="/My Organization"
+   )
+
+================================================================================
+WORKFLOW EXAMPLES
+================================================================================
+
+EXAMPLE 1: Complete Setup from Scratch
+---------------------------------------
+
+# 1. Prepare CSVs
+mkdir ./supply-chain-data
+cp products.csv suppliers.csv orders.csv ./supply-chain-data/
+
+# 2. Run agent in interactive mode
+pixi run agent --csv-dir ./supply-chain-data --ontology supply_chain.json
+
+# 3. Agent prompts:
+#    "Enter parent folder RID (or press Enter to create new):"
+#    [Press Enter]
+#
+#    "Enter new folder name:"
+#    Supply Chain Data
+#
+#    "Proceed with upload? [y/N]:"
+#    y
+#
+#    "Sync ontology with uploaded datasets? [y/N]:"
+#    y
+
+# 4. Result:
+#    ✓ 3 CSV files uploaded
+#    ✓ 3 object types created
+#    ✓ 45 properties added
+#    ✓ 5 relationships inferred and added
+
+
+EXAMPLE 2: Upload to Existing Folder (Auto Mode)
+-------------------------------------------------
+
+# Find folder RID first
+pixi run agent --csv-dir ./data
+
+# When prompted, enter folder path:
+# /My Organization/Supply Chain Project/Data
+
+# Or use auto mode with known RID:
+pixi run agent --csv-dir ./data \
+               --ontology my_ontology.json \
+               --parent-folder ri.foundry.main.folder.abc123... \
+               --auto
+
+
+EXAMPLE 3: Incremental Update
+------------------------------
+
+# First upload
+pixi run agent --csv-dir ./batch1 --ontology my_ontology.json --auto \
+               --parent-folder ri.foundry.main.folder.abc...
+
+# Add more CSVs
+cp new-dataset.csv ./batch1/
+
+# Second upload (skips already uploaded files)
+pixi run agent --csv-dir ./batch1 --ontology my_ontology.json --auto \
+               --parent-folder ri.foundry.main.folder.abc...
+
+
+EXAMPLE 4: Preview Changes Before Upload
+-----------------------------------------
+
+# Analyze only
+pixi run agent --csv-dir ./data --analyze-only
+
+# Review output, then upload
+pixi run agent --csv-dir ./data --ontology my_ontology.json
+
+# Preview specific dataset sync
+python ontology_sync.py my_ontology.json preview MyDataset ./data/mydata.csv
+
+================================================================================
+FOREIGN KEY DETECTION
+================================================================================
+
+The agent automatically detects foreign key relationships:
+
+CONFIDENCE LEVELS:
+
+1. VERY_HIGH: Column ends with "_rid"
+   Example: supplier_rid → Supplier object type
+
+2. HIGH: Column ends with "_id" or "_key"
+   Example: customer_id → Customer object type
+            part_key → Part object type
+
+3. MEDIUM: Column name matches object type name
+   Example: supplier → Supplier object type
+
+Only HIGH and VERY_HIGH confidence relationships are automatically added
+to the ontology.
+
+================================================================================
+INTEGRATION WITH OTHER TOOLS
+================================================================================
+
+The Foundry Agent integrates with existing tools:
+
+1. FOUNDRY DATASET CLI (foundry_dataset_cli.py)
+   - Use for discovering existing Foundry datasets
+   - Agent handles uploading NEW datasets
+
+2. ONTOLOGY CLI (ontology_cli.py)
+   - Agent auto-syncs ontology
+   - Use CLI for manual edits and refinements
+
+3. DESCRIBE CLI (foundry_describe_cli.py)
+   - After agent uploads datasets
+   - Use to add LLM-generated descriptions
+
+4. VALIDATOR (ontology_validator.py)
+   - Validate ontology after agent sync
+   - Ensure all changes are valid
+
+TYPICAL WORKFLOW:
+1. Agent: Upload CSVs and auto-sync ontology
+2. Describe CLI: Add descriptions
+3. Ontology CLI: Manual refinements
+4. Validator: Final validation
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+ISSUE: "Authentication error"
+SOLUTION: Run foundry-cli configure or set FOUNDRY_TOKEN environment variable
+
+ISSUE: "CSV already uploaded" message
+SOLUTION: Use --force flag or clear state: python foundry_state_manager.py clear
+
+ISSUE: "Folder RID required"
+SOLUTION: Provide --parent-folder or let agent create new folder in interactive mode
+
+ISSUE: "Schema inference failed"
+SOLUTION: Check CSV format, ensure proper headers and consistent column types
+
+ISSUE: "Ontology sync failed"
+SOLUTION: Check ontology file exists and is valid JSON, run validator first
+
+ISSUE: Missing relationships in ontology
+SOLUTION: Foreign keys may have MEDIUM/LOW confidence, check inference results
+          and add manually using ontology CLI if needed
+
+================================================================================
+BEST PRACTICES
+================================================================================
+
+1. START WITH ANALYSIS
+   Run --analyze-only first to preview what will be created
+
+2. USE DESCRIPTIVE DATASET NAMES
+   CSV filename becomes dataset name (e.g., supply_chain_orders.csv)
+
+3. CONSISTENT NAMING CONVENTIONS
+   Use snake_case or PascalCase consistently for better inference
+
+4. INCLUDE PRIMARY KEYS
+   Name ID columns as "id" or "{table}_id" for best detection
+
+5. USE FOREIGN KEY CONVENTIONS
+   Name foreign keys as "{table}_id", "{table}_rid", or "{table}_key"
+
+6. BACKUP STATE FILE
+   Copy .foundry-state.json before major operations:
+   cp .foundry-state.json .foundry-state.backup.json
+
+7. VALIDATE ONTOLOGY AFTER SYNC
+   pixi run validate my_ontology.json
+
+8. REVIEW RELATIONSHIPS
+   Check inferred relationships before committing to production
+
+9. USE FOLDER PATHS
+   Easier than remembering RIDs: "/My Org/Project/Data"
+
+10. INCREMENTAL UPLOADS
+    Upload in batches, review each batch before proceeding
+
+================================================================================
+PROGRAMMATIC USAGE
+================================================================================
+
+You can also use the agent programmatically:
+
+from foundry_agent import FoundryAgent
+from foundry_platform_sdk import FoundryClient
+
+# Create client and agent
+client = FoundryClient()
+agent = FoundryAgent(client)
+
+# Discover CSVs
+csv_files = agent.discover_csvs("./data")
+
+# Analyze
+schemas = agent.analyze_csvs(csv_files)
+
+# Auto upload and sync
+agent.auto_mode(
+    csv_dir="./data",
+    ontology_file="my_ontology.json",
+    parent_folder_rid="ri.foundry.main.folder.abc..."
+)
+
+# Check state
+print(agent.state_manager.get_summary())
+
+================================================================================
+RELATED DOCUMENTATION
+================================================================================
+
+- README.md             - Project overview and quick start
+- foundry_llms.txt      - Foundry dataset discovery guide
+- llms.txt              - Ontology CLI guide
+- ONTOLOGY_GUIDE.md     - Complete ontology reference
+- TEMPLATES.md          - JSON templates
+
+================================================================================

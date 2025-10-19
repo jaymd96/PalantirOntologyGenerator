@@ -4,7 +4,58 @@ A comprehensive toolkit for discovering Foundry datasets, inferring relationship
 
 ## 🎯 Core Tools
 
-### NEW: `foundry_dataset_cli.py` - Foundry Dataset Discovery ⭐⭐
+### NEW: `foundry_agent.py` - Interactive CSV Upload & Ontology Sync ⭐⭐⭐
+**Upload CSVs to Foundry and automatically sync ontologies**
+
+Conversational agent that discovers CSVs, uploads them as Foundry datasets, and automatically updates ontologies with inferred schemas and relationships.
+
+```bash
+# Configure authentication (one-time)
+foundry-cli configure --hostname mycompany.palantirfoundry.com --token <token>
+
+# Interactive mode - upload CSVs and sync ontology
+pixi run agent --csv-dir ./my-data --ontology my_ontology.json
+
+# Automatic mode (no prompts)
+pixi run agent --csv-dir ./data --ontology my_ontology.json \
+               --parent-folder ri.foundry.main.folder.abc... --auto
+
+# Analyze CSVs without uploading
+pixi run agent --csv-dir ./data --analyze-only
+
+# View state summary
+pixi run agent --summary
+
+# Get full guide
+cat agent_guide.txt
+```
+
+**Features:**
+- ✅ Discovers and analyzes CSV files
+- ✅ Auto-infers column types (CSV → Foundry types)
+- ✅ Detects primary keys and foreign key relationships
+- ✅ Creates Foundry folder/project structure
+- ✅ Uploads CSV files as datasets with transactions
+- ✅ Auto-syncs ontology with new datasets
+- ✅ Generates object types and properties from schemas
+- ✅ Infers and adds relationships automatically
+- ✅ Persists RIDs across sessions (.foundry-state.json)
+- ✅ Search and navigation (find by path, list folders, etc.)
+- ✅ Incremental uploads (skips already uploaded files)
+- ✅ Interactive and automatic modes
+
+**Workflow:**
+1. Discovers CSVs in directory
+2. Analyzes schemas and infers types
+3. Creates/finds target Foundry folder
+4. Uploads datasets with progress tracking
+5. Auto-generates ontology objects and properties
+6. Infers and adds relationships
+7. Saves state for future sessions
+
+---
+
+### `foundry_dataset_cli.py` - Foundry Dataset Discovery ⭐⭐
 **Bootstrap ontologies from existing Foundry data**
 
 Automatically discover datasets, analyze schemas, infer foreign keys, and generate complete ontologies from Foundry folders.
@@ -230,6 +281,18 @@ Documents the 7 additional base types discovered from real Palantir exports:
 
 ## 🚀 Quick Start
 
+### 0. See It In Action
+
+**📺 [View Complete Example Session with Annotations](EXAMPLE_SESSION.md)**
+
+Step-by-step terminal session showing:
+- CSV upload workflow
+- Interactive prompts and responses
+- Under-the-hood annotations (API calls, state changes)
+- State file contents
+- Ontology structure
+- Incremental updates
+
 ### 1. Edit Existing Ontology (Recommended)
 
 ```bash
@@ -302,22 +365,30 @@ Creates proper `source` field with `datasourceColumn` type.
 
 ```
 .
+├── foundry_agent.py         # Interactive CSV upload & ontology sync (NEW)
+├── foundry_uploader.py      # Foundry SDK wrapper with search/navigation (NEW)
+├── foundry_state_manager.py # RID persistence & session state (NEW)
+├── csv_schema_analyzer.py   # CSV type inference & schema analysis (NEW)
+├── ontology_sync.py         # Automatic ontology synchronization (NEW)
 ├── foundry_dataset_cli.py   # Foundry dataset discovery CLI
-├── foundry_describe_cli.py  # LLM-powered description generator (NEW)
-├── foundry_schema_updater.py # Schema update integration (NEW)
+├── foundry_describe_cli.py  # LLM-powered description generator
+├── foundry_schema_updater.py # Schema update integration
 ├── foreign_key_analyzer.py  # Foreign key inference engine
-├── foundry_llms.txt         # Foundry tool LLM usage guide
 ├── ontology_cli.py          # Transactional CLI (main tool)
 ├── ontology_editor.py       # Editor class for modifying ontologies
 ├── ontology_generator.py    # Generator for creating ontologies
 ├── ontology_validator.py    # Validation tool
 ├── transaction_manager.py   # Transaction state management
+├── agent_guide.txt          # Foundry agent usage guide (NEW)
+├── foundry_llms.txt         # Foundry tool LLM usage guide
 ├── llms.txt                 # Ontology CLI LLM usage guide
+├── pixi.toml                # Pixi configuration (NEW)
+├── requirements.txt         # Python dependencies
 ├── ONTOLOGY_GUIDE.md        # Complete reference
 ├── TEMPLATES.md             # Copy-paste templates
 ├── FINDINGS.md              # Type discovery analysis
 ├── .claude/
-│   └── CLAUDE_PROJECT.md    # Repository guide for LLMs (NEW)
+│   └── CLAUDE_PROJECT.md    # Repository guide for LLMs
 └── archive/                 # Old tools and examples
     ├── condense_schema.py
     ├── reverse_json_schema.py
@@ -330,6 +401,38 @@ Creates proper `source` field with `datasourceColumn` type.
 ---
 
 ## 🔧 Supporting Modules
+
+### `foundry_uploader.py` (NEW)
+Foundry Platform SDK wrapper:
+- Create folders, projects, and datasets
+- Upload CSV files with transaction management
+- Search and navigation (get by path, list folders, recursive search)
+- Integrates with FoundryStateManager for RID persistence
+- Schema application and validation
+
+### `foundry_state_manager.py` (NEW)
+Session state and RID persistence:
+- Tracks datasets, folders, projects in `.foundry-state.json`
+- CSV-to-dataset mappings
+- Upload history with timestamps
+- Ontology sync status
+- State import/export
+
+### `csv_schema_analyzer.py` (NEW)
+CSV analysis and type inference:
+- Auto-detects column types (CSV → Foundry types)
+- Infers primary keys with confidence scoring
+- Detects foreign key relationships
+- Generates ontology property definitions
+- Sample value extraction
+
+### `ontology_sync.py` (NEW)
+Automatic ontology synchronization:
+- Syncs datasets to ontology files
+- Auto-generates object types from CSVs
+- Adds properties with column mappings
+- Infers and adds relationships
+- Transactional updates with rollback
 
 ### `foreign_key_analyzer.py`
 Intelligent foreign key inference engine:
@@ -567,6 +670,13 @@ builder.export("manufacturing_ontology.json")
 ---
 
 ## 📖 Learn More
+
+### CSV Upload & Ontology Sync (NEW)
+- Read `agent_guide.txt` for complete Foundry agent guide
+- See `foundry_uploader.py` for SDK wrapper implementation
+- See `csv_schema_analyzer.py` for type inference engine
+- See `ontology_sync.py` for automatic sync logic
+- See `foundry_state_manager.py` for RID persistence
 
 ### Foundry Dataset Discovery & Description
 - Read `foundry_llms.txt` for complete Foundry CLI guide

@@ -19,6 +19,7 @@ ontology = { cmd = "python ontology_cli.py", description = "Transactional ontolo
 foundry = { cmd = "python foundry_dataset_cli.py", description = "Foundry dataset discovery CLI" }
 describe = { cmd = "python foundry_describe_cli.py", description = "LLM-powered description generator" }
 validate = { cmd = "python ontology_validator.py", description = "Validate ontology JSON files" }
+agent = { cmd = "python foundry_agent.py", description = "Interactive CSV upload & ontology sync agent" }
 
 # Quick access to guides
 ontology-guide = { cmd = "python ontology_cli.py --llm-txt-guide", description = "Show ontology CLI usage guide" }

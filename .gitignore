@@ -37,6 +37,9 @@ pixi.lock
 .ontology-transaction/
 *.lock
 
+# Foundry state files (user-specific)
+.foundry-state.json
+
 # IDE
 .vscode/
 .idea/
