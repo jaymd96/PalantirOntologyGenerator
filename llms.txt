@@ -1,0 +1,1081 @@
+# Palantir Ontology CLI - LLM Usage Guide
+
+## Overview
+
+The Ontology CLI (`ontology-cli`) is a transactional command-line tool for editing Palantir Foundry ontology JSON files. It provides safe, atomic modifications with commit/rollback capabilities and transaction locking.
+
+**Key Features:**
+- Transactional editing with commit/rollback
+- Single transaction lock (only one transaction at a time)
+- Real UUID generation for RIDs (format: `ri.{service}.main.{type}.{uuid}`)
+- Automatic validation before commit
+- Change logging and status tracking
+
+---
+
+## Quick Start
+
+```bash
+# Start editing an ontology file
+ontology-cli begin my_ontology.json
+
+# Add a new object type
+ontology-cli add-object-type Product product.item --primary-key product_id
+
+# Add properties to it
+ontology-cli add-property Product product_id STRING --searchable
+ontology-cli add-property Product name STRING --searchable --sortable
+ontology-cli add-property Product price DOUBLE --sortable
+ontology-cli add-property Product in_stock BOOLEAN
+
+# Check what we've done
+ontology-cli status
+
+# Validate before committing
+ontology-cli validate
+
+# Commit changes
+ontology-cli commit
+
+# Or rollback if needed
+ontology-cli rollback
+```
+
+---
+
+## Complete Command Reference
+
+### Transaction Management
+
+#### `begin` - Start Transaction
+Start a new transaction on an ontology file.
+
+```bash
+ontology-cli begin <file.json>
+```
+
+**Arguments:**
+- `file.json` - Path to the ontology JSON file to edit
+
+**Example:**
+```bash
+ontology-cli begin supply_chain.json
+```
+
+**Behavior:**
+- Creates `.ontology-transaction/` directory
+- Locks the file (only one transaction allowed)
+- Backs up original file
+- Creates working copy for modifications
+
+**Errors:**
+- Transaction already in progress (shows PID and timestamp)
+- File not found
+- Invalid JSON in file
+
+---
+
+#### `status` - Show Transaction Status
+Display current transaction state and changes.
+
+```bash
+ontology-cli status [--verbose]
+```
+
+**Flags:**
+- `--verbose`, `-v` - Show detailed change log with timestamps
+
+**Example:**
+```bash
+ontology-cli status
+ontology-cli status --verbose
+```
+
+**Output:**
+- Source file path
+- Transaction start time and duration
+- Process ID (PID)
+- Summary of changes by type
+- Detailed change log (with --verbose)
+
+---
+
+#### `commit` - Commit Changes
+Apply all changes to the original file.
+
+```bash
+ontology-cli commit [--no-validate]
+```
+
+**Flags:**
+- `--no-validate` - Skip validation before commit (use with caution)
+
+**Example:**
+```bash
+ontology-cli commit
+```
+
+**Behavior:**
+- Validates ontology (unless --no-validate)
+- Blocks commit if validation errors exist
+- Warns but allows commit if only warnings
+- Writes changes to original file
+- Removes transaction lock and staging area
+
+**Errors:**
+- No transaction in progress
+- Validation errors (use --no-validate to override)
+
+---
+
+#### `rollback` - Discard Changes
+Discard all changes and restore original state.
+
+```bash
+ontology-cli rollback [--force]
+```
+
+**Flags:**
+- `--force`, `-f` - Skip confirmation prompt
+
+**Example:**
+```bash
+ontology-cli rollback
+ontology-cli rollback --force
+```
+
+**Behavior:**
+- Prompts for confirmation (unless --force)
+- Discards all changes
+- Removes transaction lock and staging area
+- Original file remains unchanged
+
+---
+
+### Adding Entities
+
+#### `add-object-type` - Add Object Type
+Add a new object type (entity) to the ontology.
+
+```bash
+ontology-cli add-object-type <apiName> [id] [options]
+```
+
+**Arguments:**
+- `apiName` - PascalCase API name (e.g., `Part`, `Supplier`, `Employee`)
+- `id` - (OPTIONAL) Dotted lowercase ID (e.g., `mycompany.part`, `org.supplier`)
+  - If omitted, auto-generated from apiName with detected shortcode
+  - Example: `TestWarehouse` → `r7hnpvar.test-warehouse` (if shortcode is `r7hnpvar`)
+
+**Options:**
+- `--primary-key <key>` - Property ID to use as primary key (required if adding properties)
+- `--display-name <name>` - Human-readable display name (default: apiName)
+- `--plural-name <name>` - Plural display name (default: apiName + "s")
+- `--description <text>` - Description of the object type
+- `--icon-color <hex>` - Icon color in hex (default: `#4C90F0`)
+- `--icon <name>` - Blueprint icon name (default: `cube`)
+  - Common icons: `cube`, `person`, `document`, `tag`, `timeline`, `shop`, `truck`
+- `--status <type>` - Status type: `experimental`, `editable`, `example` (default: `experimental`)
+- `--backing-dataset-rid <rid>` - RID of the backing Foundry dataset (e.g., `ri.foundry.main.dataset.{uuid}`)
+- `--no-shortcode` - Don't use detected shortcode prefix in auto-generated ID
+
+**Shortcode Auto-Detection:**
+The CLI automatically detects the ontology's shortcode from existing object type IDs:
+- Real ontologies use shortcodes like `r7hnpvar`, `abc123xyz`, etc.
+- Example IDs: `r7hnpvar.route-alert`, `r7hnpvar.aircraft`
+- When you add a new object type, the same shortcode is used automatically
+- This ensures consistency across all object types in the ontology
+
+**Examples:**
+```bash
+# Auto-generated ID with shortcode (RECOMMENDED)
+ontology-cli add-object-type Warehouse --primary-key warehouse_id
+# If shortcode is "r7hnpvar", creates ID: r7hnpvar.warehouse
+
+# With backing dataset
+ontology-cli add-object-type Product --primary-key product_id \
+  --backing-dataset-rid "ri.foundry.main.dataset.12345678-1234-1234-1234-123456789abc"
+
+# Manual ID (bypasses shortcode)
+ontology-cli add-object-type Part mycompany.part --primary-key part_id
+
+# Manual ID without shortcode prefix
+ontology-cli add-object-type CustomType mycompany.custom \
+  --primary-key custom_id --no-shortcode
+
+# Full example with all options
+ontology-cli add-object-type Warehouse \
+  --primary-key warehouse_id \
+  --display-name "Warehouse" \
+  --plural-name "Warehouses" \
+  --description "Storage facility for inventory" \
+  --icon-color "#FF6B6B" \
+  --icon "shop" \
+  --status experimental \
+  --backing-dataset-rid "ri.foundry.main.dataset.abc123..."
+# Creates ID: r7hnpvar.warehouse (using detected shortcode)
+```
+
+**RID Generation:**
+- Automatically generates a unique RID: `ri.ontology.main.object-type.{uuid}`
+- Returns the generated RID
+- If backing dataset specified, also generates datasource RID
+
+**Backing Dataset (objectSetRid):**
+When you specify `--backing-dataset-rid`, the CLI creates a datasource linking the object type to a Foundry dataset:
+```json
+"datasources": [{
+  "version": "v1",
+  "backingResourceRid": "ri.foundry.main.dataset.{your-uuid}",
+  "datasourceRid": "ri.ontology.main.datasource.{auto-generated-uuid}",
+  "redacted": false,
+  "type": "dataset"
+}]
+```
+This is the objectSetRid that backs the object type with actual data.
+
+---
+
+#### `add-property` - Add Property
+Add a property to an existing object type.
+
+```bash
+ontology-cli add-property <objectType> <propId> <type> [options]
+```
+
+**Arguments:**
+- `objectType` - API name of the object type (e.g., `Part`)
+- `propId` - snake_case property ID (e.g., `part_name`, `unit_cost`)
+- `type` - Base type (see Base Types section below)
+
+**Options:**
+- `--api-name <name>` - camelCase API name (auto-generated from propId if not provided)
+- `--display-name <name>` - Human-readable display name
+- `--description <text>` - Description
+- `--array` - Make this an array property (list/collection)
+- `--searchable` - Enable search indexing and filtering
+- `--sortable` - Enable sorting in UI
+- `--status <type>` - Status type: `experimental`, `editable`, `example` (default: `experimental`)
+- `--column-name <name>` - Dataset column name (for mapping to backing dataset). Defaults to propId
+
+**Property-to-Column Mapping:**
+When the object type has a backing dataset (specified via `--backing-dataset-rid`), properties are automatically mapped to dataset columns:
+- If `--column-name` is provided, that exact column name is used
+- If `--column-name` is NOT provided, defaults to the `propId` value
+- This creates a `source` field in the property with type `datasourceColumn`
+
+**Example:**
+```json
+// Property with auto-mapped column (prop_id = column_name)
+"source": {
+  "columnName": "product_id",
+  "datasourceBackingResourceRid": "ri.foundry.main.dataset.{uuid}",
+  "type": "datasourceColumn"
+}
+
+// Property with custom column name
+"source": {
+  "columnName": "ProductName",  // Custom column name
+  "datasourceBackingResourceRid": "ri.foundry.main.dataset.{uuid}",
+  "type": "datasourceColumn"
+}
+```
+
+**Examples:**
+```bash
+# Auto-mapped to column (product_id → product_id)
+ontology-cli add-property Product product_id STRING --searchable
+
+# Custom column mapping (product_name → ProductName in dataset)
+ontology-cli add-property Product product_name STRING \
+  --column-name "ProductName" --searchable
+
+# Numeric property with sorting
+ontology-cli add-property Product unit_price DOUBLE --sortable
+
+# Boolean flag
+ontology-cli add-property Product is_active BOOLEAN
+
+# Date property
+ontology-cli add-property Product created_date DATE --sortable
+
+# Large integer (64-bit)
+ontology-cli add-property Product serial_number LONG --searchable
+
+# Array property
+ontology-cli add-property Product tags STRING --array --searchable
+
+# Geospatial property
+ontology-cli add-property Warehouse location GEOPOINT
+
+# Time-series data
+ontology-cli add-property Sensor reading TIME_DEPENDENT
+
+# With all options
+ontology-cli add-property Product description STRING \
+  --api-name "description" \
+  --display-name "Description" \
+  --description "Detailed product description" \
+  --column-name "product_description" \
+  --searchable \
+  --status experimental
+```
+
+---
+
+#### `add-relationship` - Add Relationship
+Add a one-to-many relationship between two object types.
+
+```bash
+ontology-cli add-relationship <oneType> <manyType> <relationId> [options]
+```
+
+**Arguments:**
+- `oneType` - API name of the "one" side object type
+- `manyType` - API name of the "many" side object type
+- `relationId` - ID for the relationship (e.g., `supplier_parts`)
+
+**Options:**
+- `--one-to-many-link <name>` - API name for one→many link (auto-generated if not provided)
+- `--many-to-one-link <name>` - API name for many→one link (auto-generated if not provided)
+- `--status <type>` - Status type (default: `experimental`)
+
+**Auto-Generation Rules:**
+- `one-to-many-link`: Defaults to `{manyType}s` (lowercase + s)
+- `many-to-one-link`: Defaults to `{oneType}` (lowercase)
+
+**Examples:**
+```bash
+# Minimal (auto-generates link names)
+ontology-cli add-relationship Supplier Part supplier_parts
+# Creates: Supplier.parts (one-to-many), Part.supplier (many-to-one)
+
+# With custom link names
+ontology-cli add-relationship Organization Employee org_employees \
+  --one-to-many-link "employees" \
+  --many-to-one-link "employer"
+
+# Another example
+ontology-cli add-relationship Customer Order customer_orders
+# Creates: Customer.orders, Order.customer
+```
+
+**Common Patterns:**
+- `Supplier` → `Part`: Supplier has many Parts
+- `Warehouse` → `Product`: Warehouse has many Products
+- `Order` → `LineItem`: Order has many LineItems
+- `Customer` → `Order`: Customer has many Orders
+
+---
+
+#### `add-action-type` - Add Action Type
+Add an action type (workflow/operation).
+
+```bash
+ontology-cli add-action-type <apiName> [options]
+```
+
+**Arguments:**
+- `apiName` - camelCase API name (e.g., `createPurchaseOrder`, `approveInvoice`)
+
+**Options:**
+- `--display-name <name>` - Human-readable display name
+- `--description <text>` - Description
+- `--status <type>` - Status type (default: `experimental`)
+
+**Examples:**
+```bash
+# Minimal
+ontology-cli add-action-type createPurchaseOrder
+
+# With options
+ontology-cli add-action-type approveInvoice \
+  --display-name "Approve Invoice" \
+  --description "Approve an invoice for payment" \
+  --status experimental
+```
+
+**Note:** This creates a basic action type without parameters or logic. For complex actions with parameters, you'll need to manually edit the JSON.
+
+---
+
+### Querying
+
+#### `list` - List Ontology Contents
+List object types, relationships, or action types.
+
+```bash
+ontology-cli list [--object-types] [--relationships] [--action-types]
+```
+
+**Flags:**
+- `--object-types` - List object types
+- `--relationships` - List relationships
+- `--action-types` - List action types
+- (no flags) - Lists object types by default
+
+**Examples:**
+```bash
+# List object types (default)
+ontology-cli list
+
+# List everything
+ontology-cli list --object-types --relationships --action-types
+
+# List only relationships
+ontology-cli list --relationships
+```
+
+**Output:**
+- Object types: API name, ID, property count
+- Relationships: ID, one type, many type, link names
+- Action types: API name, display name
+
+---
+
+#### `validate` - Validate Ontology
+Run validation on the current working copy.
+
+```bash
+ontology-cli validate
+```
+
+**Behavior:**
+- Validates structure, RIDs, naming conventions
+- Checks for duplicates
+- Validates relationships reference valid objects
+- Reports errors and warnings
+
+**Exit Codes:**
+- 0 - Valid (may have warnings)
+- 1 - Invalid (has errors)
+
+**Example Output:**
+```
+✗ [ERROR] objectTypes[0].primaryKeys: Primary key 'product_id' not found in properties
+⚠ [WARNING] objectTypes[1].properties[3].id: Property ID should be snake_case: productName
+
+✗ Ontology has errors
+  Errors: 1
+  Warnings: 1
+```
+
+---
+
+## Base Types Reference
+
+Palantir Foundry supports **13 base types** for properties:
+
+### Numeric Types
+
+| Type | Size | Description | Use Cases |
+|------|------|-------------|-----------|
+| `INTEGER` | 32-bit | Small integers | Counts, enums, small IDs (max ~2 billion) |
+| `LONG` | 64-bit | Large integers | Large IDs, timestamps in ms, big counters |
+| `FLOAT` | 32-bit | Single-precision decimal | Measurements (less precision) |
+| `DOUBLE` | 64-bit | Double-precision decimal | Financial data, high-precision measurements |
+
+**When to use:**
+- `LONG` vs `INTEGER`: Use `LONG` for database IDs, timestamps in milliseconds, large counters. Use `INTEGER` for counts, enums, status codes.
+- `DOUBLE` vs `FLOAT`: Use `DOUBLE` (default) for most decimal values. Use `FLOAT` only when memory constraints matter.
+
+---
+
+### Text Types
+
+| Type | Description | Use Cases |
+|------|-------------|-----------|
+| `STRING` | Text data | Names, descriptions, codes, URLs, any text |
+| `BOOLEAN` | True/false | Flags, yes/no fields, enabled/disabled states |
+
+---
+
+### Date/Time Types
+
+| Type | Description | Use Cases |
+|------|-------------|-----------|
+| `TIMESTAMP` | Date + time with timezone | Created/updated timestamps, event datetimes |
+| `DATE` | Date only (no time) | Birth dates, event dates, anniversaries |
+| `TIME_DEPENDENT` | Time-series data | Stock prices, sensor readings, evolving metrics |
+
+**When to use:**
+- `DATE` vs `TIMESTAMP`: Use `DATE` for dates without time (birthdays, event dates). Use `TIMESTAMP` for datetime with time component (created_at, logged_at).
+- `TIME_DEPENDENT`: For values that change over time (stock prices, sensor readings, position tracking).
+
+---
+
+### Geospatial Types
+
+| Type | Description | Use Cases |
+|------|-------------|-----------|
+| `GEOPOINT` | Lat/long coordinate | Single locations, addresses, points of interest |
+| `GEOHASH` | Geospatial hash (string) | Efficient proximity searches, hierarchical location data |
+| `GEOSHAPE` | Geographic shapes | Boundaries (countries, states), routes, coverage areas |
+
+**Common Pattern:** Use all three together:
+- `GEOPOINT` - Exact location (lat/long)
+- `GEOHASH` - For efficient searching
+- `GEOSHAPE` - For service area or boundary
+
+---
+
+## Status Types
+
+Object types, properties, and relationships have status types:
+
+| Status | Description | Use When |
+|--------|-------------|----------|
+| `experimental` | Development/testing | New types being developed, beta features |
+| `editable` | Production-ready | Production types that can be modified |
+| `example` | Sample/demo data | Example ontologies, demo data, training materials |
+
+**Recommended Flow:**
+1. Start with `experimental` during development
+2. Move to `editable` when ready for production
+3. Use `example` for demo/training ontologies
+
+---
+
+## Resource ID (RID) Format
+
+All entities have unique RIDs following this format:
+
+```
+ri.{service}.main.{type}.{uuid}
+```
+
+**Components:**
+- `service`: `ontology` (for object types, properties, relations) or `actions` (for action types)
+- `type`: Entity type (`object-type`, `property`, `relation`, `action-type`)
+- `uuid`: UUID v4 (randomly generated)
+
+**Examples:**
+```
+ri.ontology.main.object-type.a1b2c3d4-e5f6-4789-a0b1-c2d3e4f5g6h7
+ri.ontology.main.property.b2c3d4e5-f6a7-4890-b1c2-d3e4f5g6h7i8
+ri.ontology.main.relation.c3d4e5f6-a7b8-4901-c2d3-e4f5g6h7i8j9
+ri.actions.main.action-type.d4e5f6a7-b8c9-4012-d3e4-f5g6h7i8j9k0
+```
+
+**RID Generation:**
+- Ontology CLI automatically generates valid UUIDs
+- Uses Python's `uuid.uuid4()` for cryptographic randomness
+- RIDs are returned when entities are created
+
+---
+
+## Common Workflows
+
+### Workflow 1: Create New Object Type with Properties
+
+```bash
+# Start transaction
+ontology-cli begin inventory.json
+
+# Add object type
+ontology-cli add-object-type Product product.item --primary-key product_id
+
+# Add properties
+ontology-cli add-property Product product_id STRING --searchable
+ontology-cli add-property Product name STRING --searchable --sortable
+ontology-cli add-property Product sku STRING --searchable
+ontology-cli add-property Product price DOUBLE --sortable
+ontology-cli add-property Product quantity_in_stock INTEGER --sortable
+ontology-cli add-property Product is_active BOOLEAN
+ontology-cli add-property Product created_at TIMESTAMP --sortable
+
+# Validate and commit
+ontology-cli validate
+ontology-cli commit
+```
+
+---
+
+### Workflow 2: Add Relationship Between Existing Types
+
+```bash
+# Start transaction
+ontology-cli begin supply_chain.json
+
+# Add relationship
+ontology-cli add-relationship Supplier Product supplier_products
+
+# This creates:
+# - Supplier.products (one-to-many link)
+# - Product.supplier (many-to-one link)
+
+# Commit
+ontology-cli commit
+```
+
+---
+
+### Workflow 3: Build Complete Domain Model
+
+```bash
+# Start transaction
+ontology-cli begin manufacturing.json
+
+# Add object types
+ontology-cli add-object-type Factory factory.site --primary-key factory_id
+ontology-cli add-object-type Machine machine.equipment --primary-key machine_id
+ontology-cli add-object-type Part part.component --primary-key part_id
+
+# Add properties to Factory
+ontology-cli add-property Factory factory_id STRING --searchable
+ontology-cli add-property Factory name STRING --searchable --sortable
+ontology-cli add-property Factory location GEOPOINT
+ontology-cli add-property Factory capacity INTEGER --sortable
+
+# Add properties to Machine
+ontology-cli add-property Machine machine_id STRING --searchable
+ontology-cli add-property Machine name STRING --searchable
+ontology-cli add-property Machine status STRING --searchable
+ontology-cli add-property Machine last_maintenance DATE --sortable
+
+# Add properties to Part
+ontology-cli add-property Part part_id STRING --searchable
+ontology-cli add-property Part name STRING --searchable --sortable
+ontology-cli add-property Part weight FLOAT --sortable
+
+# Add relationships
+ontology-cli add-relationship Factory Machine factory_machines
+ontology-cli add-relationship Machine Part machine_parts
+
+# Check status
+ontology-cli status
+
+# Validate and commit
+ontology-cli validate
+ontology-cli commit
+```
+
+---
+
+### Workflow 4: Incremental Updates to Existing Ontology
+
+```bash
+# Start transaction on existing ontology
+ontology-cli begin existing_ontology.json
+
+# List what's already there
+ontology-cli list --object-types
+
+# Add new property to existing type
+ontology-cli add-property Product last_updated TIMESTAMP --sortable
+
+# Add new object type
+ontology-cli add-object-type Category category.group --primary-key category_id
+ontology-cli add-property Category category_id STRING --searchable
+ontology-cli add-property Category name STRING --searchable --sortable
+
+# Link it to existing Product
+ontology-cli add-relationship Category Product category_products
+
+# Review changes
+ontology-cli status --verbose
+
+# Validate
+ontology-cli validate
+
+# Commit
+ontology-cli commit
+```
+
+---
+
+### Workflow 5: Object Type with Backing Dataset and Column Mappings
+
+```bash
+# Start transaction
+ontology-cli begin my_ontology.json
+
+# Create object type with backing dataset
+# (Detected shortcode: r7hnpvar)
+ontology-cli add-object-type Product --primary-key product_id \
+  --backing-dataset-rid "ri.foundry.main.dataset.abc123..."
+# Creates ID: r7hnpvar.product
+
+# Add properties with auto column mapping
+ontology-cli add-property Product product_id STRING --searchable
+# Maps to column: product_id (auto)
+
+ontology-cli add-property Product name STRING --searchable --sortable
+# Maps to column: name (auto)
+
+ontology-cli add-property Product price DOUBLE --sortable
+# Maps to column: price (auto)
+
+# Add property with custom column mapping
+ontology-cli add-property Product category_name STRING \
+  --column-name "CategoryName" --searchable
+# Maps to column: CategoryName (custom - note PascalCase in dataset)
+
+ontology-cli add-property Product created_at TIMESTAMP --sortable \
+  --column-name "CreatedDate"
+# Maps to column: CreatedDate (custom)
+
+# Verify mappings
+ontology-cli status --verbose
+
+# Validate and commit
+ontology-cli validate
+ontology-cli commit
+```
+
+**Result:** All properties automatically mapped to dataset columns with proper `source` fields.
+
+---
+
+### Workflow 6: Rollback After Mistake
+
+```bash
+# Start transaction
+ontology-cli begin my_ontology.json
+
+# Make some changes
+ontology-cli add-object-type Test test.object --primary-key id
+ontology-cli add-property Test id STRING
+
+# Realize you made a mistake
+ontology-cli status
+# Shows: 1 object type added, 1 property added
+
+# Rollback everything
+ontology-cli rollback --force
+
+# Transaction is cancelled, file unchanged
+```
+
+---
+
+## Transaction Best Practices
+
+### Single Transaction at a Time
+- Only one transaction can be active per directory
+- Attempting to start a second transaction shows:
+  ```
+  ✗ Transaction already in progress (PID: 12345, started: 2024-01-15T10:30:00)
+  ```
+- If process crashes, stale locks are automatically detected and cleaned up
+
+---
+
+### Always Validate Before Commit
+- `commit` validates by default
+- Blocks commit if errors exist
+- Allows commit with warnings (but shows them)
+- Use `--no-validate` only when you understand the risks
+
+---
+
+### Use Status Frequently
+- Check what's changed: `ontology-cli status`
+- See detailed log: `ontology-cli status --verbose`
+- Helps avoid mistakes before committing
+
+---
+
+### Commit Small, Logical Changes
+- Don't mix unrelated changes in one transaction
+- Easier to rollback if something goes wrong
+- Better change history
+
+---
+
+### Backup Before Major Changes
+- Copy your ontology file before starting complex modifications
+- Allows recovery if committed changes cause issues later
+
+---
+
+## Error Handling
+
+### Common Errors
+
+#### No Transaction in Progress
+```
+✗ No transaction in progress. Start one with: ontology-cli begin <file>
+```
+**Solution:** Run `ontology-cli begin <file>` first
+
+---
+
+#### Transaction Already Locked
+```
+✗ Transaction already in progress (PID: 12345, started: 2024-01-15T10:30:00)
+```
+**Solutions:**
+- Complete the existing transaction (`commit` or `rollback`)
+- Or if the process crashed, it will auto-detect stale lock
+
+---
+
+#### Duplicate Entity
+```
+✗ Object type with API name 'Part' already exists
+```
+**Solution:** Choose a different API name or modify the existing type
+
+---
+
+#### Referenced Type Not Found
+```
+✗ Object type 'Supplier' not found
+```
+**Solution:** Create the referenced object type first, or check spelling
+
+---
+
+#### Validation Errors on Commit
+```
+✗ Cannot commit: ontology has validation errors
+Run 'ontology-cli validate' to see details
+Use --no-validate to force commit anyway
+```
+**Solution:** Run `ontology-cli validate` to see specific errors, fix them, then commit
+
+---
+
+## Ontology JSON Schema Structure
+
+### Root Structure
+```json
+{
+  "version": 2,
+  "objectTypes": [...],
+  "relations": [...],
+  "actionTypes": [...],
+  "interfaces": [],
+  "sharedProperties": [],
+  "typeGroups": []
+}
+```
+
+---
+
+### Object Type Structure
+```json
+{
+  "id": "mycompany.part",
+  "rid": "ri.ontology.main.object-type.{uuid}",
+  "apiName": "Part",
+  "status": {
+    "type": "experimental",
+    "experimental": {}
+  },
+  "redacted": null,
+  "primaryKeys": ["part_id"],
+  "properties": [
+    {
+      "rid": "ri.ontology.main.property.{uuid}",
+      "id": "part_id",
+      "apiName": "partId",
+      "displayMetadata": {
+        "displayName": "Part ID",
+        "description": null,
+        "visibility": "NORMAL"
+      },
+      "baseType": {
+        "type": "STRING"
+      },
+      "type": "singular",
+      "indexedForSearch": true,
+      "renderHints": ["SELECTABLE", "SORTABLE"],
+      "status": {
+        "type": "experimental",
+        "experimental": {}
+      }
+    }
+  ],
+  "datasources": [],
+  "propertyValuePointerDatasourceMapping": {
+    "timeSeriesConfig": {}
+  },
+  "onlyAllowPrivilegedEdits": false,
+  "titlePropertyId": "part_id",
+  "displayMetadata": {
+    "displayName": "Part",
+    "pluralDisplayName": "Parts",
+    "description": null,
+    "visibility": "NORMAL",
+    "groupDisplayName": null,
+    "icon": {
+      "type": "blueprint",
+      "blueprint": {
+        "color": "#4C90F0",
+        "locator": "cube"
+      }
+    }
+  },
+  "traits": {},
+  "entityConfig": {
+    "objectDbTypeConfigs": {
+      "highbury": {
+        "objectDbConfigs": {
+          "ri.highbury.main.cluster.1": {
+            "configValue": "{}"
+          }
+        }
+      }
+    }
+  },
+  "targetStorageBackend": {
+    "type": "objectStorageV2",
+    "objectStorageV2": {}
+  },
+  "typeGroups": []
+}
+```
+
+---
+
+### Property Structure
+```json
+{
+  "rid": "ri.ontology.main.property.{uuid}",
+  "id": "property_name",
+  "apiName": "propertyName",
+  "sharedPropertyTypeApiName": null,
+  "sharedPropertyTypeRid": null,
+  "displayMetadata": {
+    "displayName": "Property Name",
+    "description": "Description of property",
+    "visibility": "NORMAL"
+  },
+  "baseType": {
+    "type": "STRING"  // or INTEGER, LONG, DOUBLE, etc.
+  },
+  "type": "singular",  // or "array"
+  "indexedForSearch": false,
+  "renderHints": [],  // ["SELECTABLE", "SORTABLE"]
+  "typeClasses": [],
+  "status": {
+    "type": "experimental",
+    "experimental": {}
+  },
+  "searchCapabilities": {
+    "wildcardOptimized": false,
+    "fullTextRegex": false
+  },
+  "inlineAction": null,
+  "ruleSetBinding": null,
+  "baseFormatter": null,
+  "source": null,
+  "primaryKeyMapping": {}
+}
+```
+
+---
+
+### Relationship Structure (One-to-Many)
+```json
+{
+  "id": "supplier_parts",
+  "rid": "ri.ontology.main.relation.{uuid}",
+  "status": {
+    "type": "experimental",
+    "experimental": {}
+  },
+  "description": null,
+  "redacted": null,
+  "definition": {
+    "type": "oneToMany",
+    "oneToMany": {
+      "oneToManyLinkMetadata": {
+        "apiName": "parts",
+        "displayMetadata": {
+          "displayName": "Parts",
+          "visibility": "NORMAL"
+        },
+        "typeClasses": []
+      },
+      "manyToOneLinkMetadata": {
+        "apiName": "supplier",
+        "displayMetadata": {
+          "displayName": "Supplier",
+          "visibility": "NORMAL"
+        },
+        "typeClasses": []
+      },
+      "oneType": "ri.ontology.main.object-type.{supplier-uuid}",
+      "manyType": "ri.ontology.main.object-type.{part-uuid}"
+    }
+  },
+  "entityConfig": {
+    "objectDbTypeConfigs": {
+      "highbury": {
+        "objectDbConfigs": {
+          "ri.highbury.main.cluster.1": {
+            "configValue": "{}"
+          }
+        }
+      }
+    }
+  },
+  "targetStorageBackend": {
+    "type": "objectStorageV2",
+    "objectStorageV2": {}
+  },
+  "typeGroups": []
+}
+```
+
+---
+
+### Action Type Structure
+```json
+{
+  "metadata": {
+    "rid": "ri.actions.main.action-type.{uuid}",
+    "apiName": "createPurchaseOrder",
+    "displayMetadata": {
+      "displayName": "Create Purchase Order",
+      "description": null,
+      "visibility": "NORMAL"
+    },
+    "status": {
+      "type": "experimental",
+      "experimental": {}
+    }
+  },
+  "actionTypeLogic": {
+    "validation": {}
+  }
+}
+```
+
+**Note:** Action types have RID in `metadata.rid`, not at top level (this is the real Palantir export format).
+
+---
+
+## File Locations
+
+### Transaction Directory
+When a transaction is active:
+```
+.ontology-transaction/
+  ├── lock                # Lock file (PID, timestamp)
+  ├── metadata.json       # Transaction metadata and change log
+  ├── original.json       # Backup of original ontology
+  └── working.json        # Current state with modifications
+```
+
+---
+
+## Related Files
+
+- `ontology_generator.py` - Programmatic ontology builder (create from scratch)
+- `ontology_validator.py` - Standalone validator tool
+- `ONTOLOGY_GUIDE.md` - Comprehensive ontology documentation
+- `TEMPLATES.md` - Copy-paste JSON templates
+
+---
+
+## Support
+
+For issues or questions:
+- Review validation output: `ontology-cli validate`
+- Check transaction status: `ontology-cli status --verbose`
+- Consult ONTOLOGY_GUIDE.md for detailed schema documentation
+- Use TEMPLATES.md for JSON structure examples

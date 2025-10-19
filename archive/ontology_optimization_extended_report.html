@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schema Optimization Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f7fa;
+            color: #2c3e50;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 8px;
+        }
+
+        .metadata {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .metadata-item {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .metadata-label {
+            font-weight: 600;
+            color: #7f8c8d;
+            font-size: 0.9em;
+            margin-bottom: 4px;
+        }
+
+        .metadata-value {
+            font-size: 1.2em;
+            color: #2c3e50;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            position: relative;
+            height: 500px;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #3498db;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            background: #2980b9;
+        }
+
+        th::after {
+            content: ' ↕';
+            opacity: 0.5;
+        }
+
+        th.sorted-asc::after {
+            content: ' ↑';
+            opacity: 1;
+        }
+
+        th.sorted-desc::after {
+            content: ' ↓';
+            opacity: 1;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            background: #3498db;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .rank-1 { background: #f39c12; }
+        .rank-2 { background: #95a5a6; }
+        .rank-3 { background: #cd7f32; }
+
+        .filter-bar {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.95em;
+        }
+
+        .filter-input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95em;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .metric-value {
+            font-weight: 600;
+        }
+
+        .highlight-best {
+            background: #d5f4e6 !important;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: #ecf0f1;
+            border: none;
+            border-radius: 4px 4px 0 0;
+            font-size: 1em;
+        }
+
+        .tab.active {
+            background: #3498db;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Schema Optimization Report</h1>
+
+        <div class="metadata">
+            <div class="metadata-grid">
+                <div class="metadata-item">
+                    <div class="metadata-label">Input File</div>
+                    <div class="metadata-value">ontology-3.json</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Configurations Tested</div>
+                    <div class="metadata-value">45</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Successful Runs</div>
+                    <div class="metadata-value">45</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Runtime</div>
+                    <div class="metadata-value">46.78s</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Merge Threshold Range</div>
+                    <div class="metadata-value">0.3-0.7 (step 0.05)</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Optional Threshold Range</div>
+                    <div class="metadata-value">0.5-0.95 (step 0.1)</div>
+                </div>
+            </div>
+        </div>
+
+        <h2>🏆 Best Configuration</h2>
+        <div class="metadata">
+            <div class="metadata-grid">
+                <div class="metadata-item">
+                    <div class="metadata-label">Merge Threshold</div>
+                    <div class="metadata-value">0.30</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Optional Threshold</div>
+                    <div class="metadata-value">0.50</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Quality Score</div>
+                    <div class="metadata-value">92.29</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Pattern Count</div>
+                    <div class="metadata-value">116</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Condensation</div>
+                    <div class="metadata-value">95.84%</div>
+                </div>
+                <div class="metadata-item">
+                    <div class="metadata-label">Cohesion</div>
+                    <div class="metadata-value">98.91</div>
+                </div>
+            </div>
+        </div>
+
+        <h2>📈 Interactive Visualizations</h2>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('heatmap')">Heatmap</button>
+            <button class="tab" onclick="showTab('scatter')">Scatter Plot</button>
+            <button class="tab" onclick="showTab('patterns')">Pattern Count</button>
+        </div>
+
+        <div id="heatmap-tab" class="tab-content active">
+            <div class="chart-container">
+                <canvas id="heatmapChart"></canvas>
+            </div>
+        </div>
+
+        <div id="scatter-tab" class="tab-content">
+            <div class="chart-container">
+                <canvas id="scatterChart"></canvas>
+            </div>
+        </div>
+
+        <div id="patterns-tab" class="tab-content">
+            <div class="chart-container">
+                <canvas id="patternsChart"></canvas>
+            </div>
+        </div>
+
+        <h2>📋 All Configurations</h2>
+        <div class="table-container">
+            <div class="filter-bar">
+                <input type="text" id="searchInput" class="filter-input" placeholder="Search configurations...">
+                <button class="btn" onclick="resetFilters()">Reset</button>
+            </div>
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable(0)">Rank</th>
+                        <th onclick="sortTable(1)">Merge</th>
+                        <th onclick="sortTable(2)">Optional</th>
+                        <th onclick="sortTable(3)">Quality</th>
+                        <th onclick="sortTable(4)">Patterns</th>
+                        <th onclick="sortTable(5)">Condensation</th>
+                        <th onclick="sortTable(6)">Cohesion</th>
+                        <th onclick="sortTable(7)">Consistency</th>
+                        <th onclick="sortTable(8)">Elbow</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    
+        <tr class="highlight-best">
+            <td><span class="rank-badge rank-1">#1</span></td>
+            <td>0.30</td>
+            <td>0.50</td>
+            <td class="metric-value">92.29</td>
+            <td>116</td>
+            <td>95.84%</td>
+            <td>98.91</td>
+            <td>97.35</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge rank-2">#2</span></td>
+            <td>0.30</td>
+            <td>0.60</td>
+            <td class="metric-value">91.70</td>
+            <td>116</td>
+            <td>95.84%</td>
+            <td>98.28</td>
+            <td>97.35</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge rank-3">#3</span></td>
+            <td>0.35</td>
+            <td>0.50</td>
+            <td class="metric-value">91.68</td>
+            <td>156</td>
+            <td>94.40%</td>
+            <td>99.35</td>
+            <td>97.75</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#4</span></td>
+            <td>0.35</td>
+            <td>0.60</td>
+            <td class="metric-value">91.68</td>
+            <td>156</td>
+            <td>94.40%</td>
+            <td>99.35</td>
+            <td>97.75</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#5</span></td>
+            <td>0.35</td>
+            <td>0.70</td>
+            <td class="metric-value">91.56</td>
+            <td>156</td>
+            <td>94.40%</td>
+            <td>99.23</td>
+            <td>97.75</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#6</span></td>
+            <td>0.30</td>
+            <td>0.70</td>
+            <td class="metric-value">91.54</td>
+            <td>116</td>
+            <td>95.84%</td>
+            <td>98.11</td>
+            <td>97.35</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#7</span></td>
+            <td>0.40</td>
+            <td>0.50</td>
+            <td class="metric-value">91.48</td>
+            <td>166</td>
+            <td>94.04%</td>
+            <td>99.45</td>
+            <td>97.81</td>
+            <td>6.67</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#8</span></td>
+            <td>0.40</td>
+            <td>0.60</td>
+            <td class="metric-value">91.48</td>
+            <td>166</td>
+            <td>94.04%</td>
+            <td>99.45</td>
+            <td>97.81</td>
+            <td>6.67</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#9</span></td>
+            <td>0.35</td>
+            <td>0.80</td>
+            <td class="metric-value">91.47</td>
+            <td>156</td>
+            <td>94.40%</td>
+            <td>99.12</td>
+            <td>97.75</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#10</span></td>
+            <td>0.30</td>
+            <td>0.80</td>
+            <td class="metric-value">91.44</td>
+            <td>116</td>
+            <td>95.84%</td>
+            <td>98.00</td>
+            <td>97.35</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#11</span></td>
+            <td>0.45</td>
+            <td>0.50</td>
+            <td class="metric-value">91.42</td>
+            <td>174</td>
+            <td>93.76%</td>
+            <td>99.64</td>
+            <td>97.85</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#12</span></td>
+            <td>0.45</td>
+            <td>0.60</td>
+            <td class="metric-value">91.42</td>
+            <td>174</td>
+            <td>93.76%</td>
+            <td>99.64</td>
+            <td>97.85</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#13</span></td>
+            <td>0.55</td>
+            <td>0.50</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#14</span></td>
+            <td>0.55</td>
+            <td>0.60</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#15</span></td>
+            <td>0.55</td>
+            <td>0.70</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#16</span></td>
+            <td>0.60</td>
+            <td>0.50</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#17</span></td>
+            <td>0.60</td>
+            <td>0.60</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#18</span></td>
+            <td>0.60</td>
+            <td>0.70</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#19</span></td>
+            <td>0.65</td>
+            <td>0.50</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#20</span></td>
+            <td>0.65</td>
+            <td>0.60</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#21</span></td>
+            <td>0.65</td>
+            <td>0.70</td>
+            <td class="metric-value">91.39</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.98</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#22</span></td>
+            <td>0.55</td>
+            <td>0.80</td>
+            <td class="metric-value">91.38</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.96</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#23</span></td>
+            <td>0.55</td>
+            <td>0.90</td>
+            <td class="metric-value">91.38</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.96</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#24</span></td>
+            <td>0.60</td>
+            <td>0.80</td>
+            <td class="metric-value">91.38</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.96</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#25</span></td>
+            <td>0.60</td>
+            <td>0.90</td>
+            <td class="metric-value">91.38</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.96</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#26</span></td>
+            <td>0.65</td>
+            <td>0.80</td>
+            <td class="metric-value">91.38</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.96</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#27</span></td>
+            <td>0.65</td>
+            <td>0.90</td>
+            <td class="metric-value">91.38</td>
+            <td>185</td>
+            <td>93.36%</td>
+            <td>99.96</td>
+            <td>97.91</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#28</span></td>
+            <td>0.40</td>
+            <td>0.70</td>
+            <td class="metric-value">91.37</td>
+            <td>166</td>
+            <td>94.04%</td>
+            <td>99.33</td>
+            <td>97.81</td>
+            <td>6.67</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#29</span></td>
+            <td>0.40</td>
+            <td>0.80</td>
+            <td class="metric-value">91.36</td>
+            <td>166</td>
+            <td>94.04%</td>
+            <td>99.31</td>
+            <td>97.81</td>
+            <td>6.67</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#30</span></td>
+            <td>0.70</td>
+            <td>0.50</td>
+            <td class="metric-value">91.34</td>
+            <td>188</td>
+            <td>93.25%</td>
+            <td>100.00</td>
+            <td>97.95</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#31</span></td>
+            <td>0.70</td>
+            <td>0.60</td>
+            <td class="metric-value">91.34</td>
+            <td>188</td>
+            <td>93.25%</td>
+            <td>100.00</td>
+            <td>97.95</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#32</span></td>
+            <td>0.70</td>
+            <td>0.70</td>
+            <td class="metric-value">91.34</td>
+            <td>188</td>
+            <td>93.25%</td>
+            <td>100.00</td>
+            <td>97.95</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#33</span></td>
+            <td>0.70</td>
+            <td>0.80</td>
+            <td class="metric-value">91.34</td>
+            <td>188</td>
+            <td>93.25%</td>
+            <td>100.00</td>
+            <td>97.95</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#34</span></td>
+            <td>0.70</td>
+            <td>0.90</td>
+            <td class="metric-value">91.34</td>
+            <td>188</td>
+            <td>93.25%</td>
+            <td>100.00</td>
+            <td>97.95</td>
+            <td>0.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#35</span></td>
+            <td>0.35</td>
+            <td>0.90</td>
+            <td class="metric-value">91.31</td>
+            <td>156</td>
+            <td>94.40%</td>
+            <td>98.95</td>
+            <td>97.75</td>
+            <td>100.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#36</span></td>
+            <td>0.45</td>
+            <td>0.70</td>
+            <td class="metric-value">91.31</td>
+            <td>174</td>
+            <td>93.76%</td>
+            <td>99.53</td>
+            <td>97.85</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#37</span></td>
+            <td>0.45</td>
+            <td>0.80</td>
+            <td class="metric-value">91.29</td>
+            <td>174</td>
+            <td>93.76%</td>
+            <td>99.51</td>
+            <td>97.85</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#38</span></td>
+            <td>0.45</td>
+            <td>0.90</td>
+            <td class="metric-value">91.29</td>
+            <td>174</td>
+            <td>93.76%</td>
+            <td>99.51</td>
+            <td>97.85</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#39</span></td>
+            <td>0.50</td>
+            <td>0.50</td>
+            <td class="metric-value">91.29</td>
+            <td>181</td>
+            <td>93.51%</td>
+            <td>99.75</td>
+            <td>97.88</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#40</span></td>
+            <td>0.50</td>
+            <td>0.60</td>
+            <td class="metric-value">91.29</td>
+            <td>181</td>
+            <td>93.51%</td>
+            <td>99.75</td>
+            <td>97.88</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#41</span></td>
+            <td>0.40</td>
+            <td>0.90</td>
+            <td class="metric-value">91.28</td>
+            <td>166</td>
+            <td>94.04%</td>
+            <td>99.23</td>
+            <td>97.81</td>
+            <td>6.67</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#42</span></td>
+            <td>0.50</td>
+            <td>0.70</td>
+            <td class="metric-value">91.19</td>
+            <td>181</td>
+            <td>93.51%</td>
+            <td>99.64</td>
+            <td>97.88</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#43</span></td>
+            <td>0.50</td>
+            <td>0.80</td>
+            <td class="metric-value">91.17</td>
+            <td>181</td>
+            <td>93.51%</td>
+            <td>99.62</td>
+            <td>97.88</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#44</span></td>
+            <td>0.50</td>
+            <td>0.90</td>
+            <td class="metric-value">91.17</td>
+            <td>181</td>
+            <td>93.51%</td>
+            <td>99.62</td>
+            <td>97.88</td>
+            <td>10.00</td>
+        </tr>
+        
+
+        <tr class="">
+            <td><span class="rank-badge ">#45</span></td>
+            <td>0.30</td>
+            <td>0.90</td>
+            <td class="metric-value">90.50</td>
+            <td>116</td>
+            <td>95.84%</td>
+            <td>96.99</td>
+            <td>97.35</td>
+            <td>100.00</td>
+        </tr>
+        
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const resultsData = [{"cohesion_score": 98.91, "consistency_score": 97.35, "condensation_efficiency": 95.84, "quality_weighted_score": 92.29, "pattern_count": 116, "total_occurrences": 2787, "merge_threshold": 0.3, "optional_threshold": 0.5, "elbow_score": 100.0}, {"cohesion_score": 98.28, "consistency_score": 97.35, "condensation_efficiency": 95.84, "quality_weighted_score": 91.7, "pattern_count": 116, "total_occurrences": 2787, "merge_threshold": 0.3, "optional_threshold": 0.6, "elbow_score": 100.0}, {"cohesion_score": 98.11, "consistency_score": 97.35, "condensation_efficiency": 95.84, "quality_weighted_score": 91.54, "pattern_count": 116, "total_occurrences": 2787, "merge_threshold": 0.3, "optional_threshold": 0.7, "elbow_score": 100.0}, {"cohesion_score": 98.0, "consistency_score": 97.35, "condensation_efficiency": 95.84, "quality_weighted_score": 91.44, "pattern_count": 116, "total_occurrences": 2787, "merge_threshold": 0.3, "optional_threshold": 0.8, "elbow_score": 100.0}, {"cohesion_score": 96.99, "consistency_score": 97.35, "condensation_efficiency": 95.84, "quality_weighted_score": 90.5, "pattern_count": 116, "total_occurrences": 2787, "merge_threshold": 0.3, "optional_threshold": 0.9, "elbow_score": 100.0}, {"cohesion_score": 99.35, "consistency_score": 97.75, "condensation_efficiency": 94.4, "quality_weighted_score": 91.68, "pattern_count": 156, "total_occurrences": 2787, "merge_threshold": 0.35, "optional_threshold": 0.5, "elbow_score": 100.0}, {"cohesion_score": 99.35, "consistency_score": 97.75, "condensation_efficiency": 94.4, "quality_weighted_score": 91.68, "pattern_count": 156, "total_occurrences": 2787, "merge_threshold": 0.35, "optional_threshold": 0.6, "elbow_score": 100.0}, {"cohesion_score": 99.23, "consistency_score": 97.75, "condensation_efficiency": 94.4, "quality_weighted_score": 91.56, "pattern_count": 156, "total_occurrences": 2787, "merge_threshold": 0.35, "optional_threshold": 0.7, "elbow_score": 100.0}, {"cohesion_score": 99.12, "consistency_score": 97.75, "condensation_efficiency": 94.4, "quality_weighted_score": 91.47, "pattern_count": 156, "total_occurrences": 2787, "merge_threshold": 0.35, "optional_threshold": 0.8, "elbow_score": 100.0}, {"cohesion_score": 98.95, "consistency_score": 97.75, "condensation_efficiency": 94.4, "quality_weighted_score": 91.31, "pattern_count": 156, "total_occurrences": 2787, "merge_threshold": 0.35, "optional_threshold": 0.9, "elbow_score": 100.0}, {"cohesion_score": 99.45, "consistency_score": 97.81, "condensation_efficiency": 94.04, "quality_weighted_score": 91.48, "pattern_count": 166, "total_occurrences": 2787, "merge_threshold": 0.4, "optional_threshold": 0.5, "elbow_score": 6.666666666666629}, {"cohesion_score": 99.45, "consistency_score": 97.81, "condensation_efficiency": 94.04, "quality_weighted_score": 91.48, "pattern_count": 166, "total_occurrences": 2787, "merge_threshold": 0.4, "optional_threshold": 0.6, "elbow_score": 6.666666666666629}, {"cohesion_score": 99.33, "consistency_score": 97.81, "condensation_efficiency": 94.04, "quality_weighted_score": 91.37, "pattern_count": 166, "total_occurrences": 2787, "merge_threshold": 0.4, "optional_threshold": 0.7, "elbow_score": 6.666666666666629}, {"cohesion_score": 99.31, "consistency_score": 97.81, "condensation_efficiency": 94.04, "quality_weighted_score": 91.36, "pattern_count": 166, "total_occurrences": 2787, "merge_threshold": 0.4, "optional_threshold": 0.8, "elbow_score": 6.666666666666629}, {"cohesion_score": 99.23, "consistency_score": 97.81, "condensation_efficiency": 94.04, "quality_weighted_score": 91.28, "pattern_count": 166, "total_occurrences": 2787, "merge_threshold": 0.4, "optional_threshold": 0.9, "elbow_score": 6.666666666666629}, {"cohesion_score": 99.64, "consistency_score": 97.85, "condensation_efficiency": 93.76, "quality_weighted_score": 91.42, "pattern_count": 174, "total_occurrences": 2787, "merge_threshold": 0.45, "optional_threshold": 0.5, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.64, "consistency_score": 97.85, "condensation_efficiency": 93.76, "quality_weighted_score": 91.42, "pattern_count": 174, "total_occurrences": 2787, "merge_threshold": 0.45, "optional_threshold": 0.6, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.53, "consistency_score": 97.85, "condensation_efficiency": 93.76, "quality_weighted_score": 91.31, "pattern_count": 174, "total_occurrences": 2787, "merge_threshold": 0.45, "optional_threshold": 0.7, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.51, "consistency_score": 97.85, "condensation_efficiency": 93.76, "quality_weighted_score": 91.29, "pattern_count": 174, "total_occurrences": 2787, "merge_threshold": 0.45, "optional_threshold": 0.8, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.51, "consistency_score": 97.85, "condensation_efficiency": 93.76, "quality_weighted_score": 91.29, "pattern_count": 174, "total_occurrences": 2787, "merge_threshold": 0.45, "optional_threshold": 0.9, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.75, "consistency_score": 97.88, "condensation_efficiency": 93.51, "quality_weighted_score": 91.29, "pattern_count": 181, "total_occurrences": 2787, "merge_threshold": 0.5, "optional_threshold": 0.5, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.75, "consistency_score": 97.88, "condensation_efficiency": 93.51, "quality_weighted_score": 91.29, "pattern_count": 181, "total_occurrences": 2787, "merge_threshold": 0.5, "optional_threshold": 0.6, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.64, "consistency_score": 97.88, "condensation_efficiency": 93.51, "quality_weighted_score": 91.19, "pattern_count": 181, "total_occurrences": 2787, "merge_threshold": 0.5, "optional_threshold": 0.7, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.62, "consistency_score": 97.88, "condensation_efficiency": 93.51, "quality_weighted_score": 91.17, "pattern_count": 181, "total_occurrences": 2787, "merge_threshold": 0.5, "optional_threshold": 0.8, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.62, "consistency_score": 97.88, "condensation_efficiency": 93.51, "quality_weighted_score": 91.17, "pattern_count": 181, "total_occurrences": 2787, "merge_threshold": 0.5, "optional_threshold": 0.9, "elbow_score": 10.000000000000009}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.55, "optional_threshold": 0.5, "elbow_score": 0.0}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.55, "optional_threshold": 0.6, "elbow_score": 0.0}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.55, "optional_threshold": 0.7, "elbow_score": 0.0}, {"cohesion_score": 99.96, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.38, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.55, "optional_threshold": 0.8, "elbow_score": 0.0}, {"cohesion_score": 99.96, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.38, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.55, "optional_threshold": 0.9, "elbow_score": 0.0}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.6, "optional_threshold": 0.5, "elbow_score": 0.0}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.6, "optional_threshold": 0.6, "elbow_score": 0.0}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.6, "optional_threshold": 0.7, "elbow_score": 0.0}, {"cohesion_score": 99.96, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.38, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.6, "optional_threshold": 0.8, "elbow_score": 0.0}, {"cohesion_score": 99.96, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.38, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.6, "optional_threshold": 0.9, "elbow_score": 0.0}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.65, "optional_threshold": 0.5, "elbow_score": 0.0}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.65, "optional_threshold": 0.6, "elbow_score": 0.0}, {"cohesion_score": 99.98, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.39, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.65, "optional_threshold": 0.7, "elbow_score": 0.0}, {"cohesion_score": 99.96, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.38, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.65, "optional_threshold": 0.8, "elbow_score": 0.0}, {"cohesion_score": 99.96, "consistency_score": 97.91, "condensation_efficiency": 93.36, "quality_weighted_score": 91.38, "pattern_count": 185, "total_occurrences": 2787, "merge_threshold": 0.65, "optional_threshold": 0.9, "elbow_score": 0.0}, {"cohesion_score": 100.0, "consistency_score": 97.95, "condensation_efficiency": 93.25, "quality_weighted_score": 91.34, "pattern_count": 188, "total_occurrences": 2787, "merge_threshold": 0.7, "optional_threshold": 0.5, "elbow_score": 0.0}, {"cohesion_score": 100.0, "consistency_score": 97.95, "condensation_efficiency": 93.25, "quality_weighted_score": 91.34, "pattern_count": 188, "total_occurrences": 2787, "merge_threshold": 0.7, "optional_threshold": 0.6, "elbow_score": 0.0}, {"cohesion_score": 100.0, "consistency_score": 97.95, "condensation_efficiency": 93.25, "quality_weighted_score": 91.34, "pattern_count": 188, "total_occurrences": 2787, "merge_threshold": 0.7, "optional_threshold": 0.7, "elbow_score": 0.0}, {"cohesion_score": 100.0, "consistency_score": 97.95, "condensation_efficiency": 93.25, "quality_weighted_score": 91.34, "pattern_count": 188, "total_occurrences": 2787, "merge_threshold": 0.7, "optional_threshold": 0.8, "elbow_score": 0.0}, {"cohesion_score": 100.0, "consistency_score": 97.95, "condensation_efficiency": 93.25, "quality_weighted_score": 91.34, "pattern_count": 188, "total_occurrences": 2787, "merge_threshold": 0.7, "optional_threshold": 0.9, "elbow_score": 0.0}];
+
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+        }
+
+        // Heatmap Chart
+        function createHeatmap() {
+            const ctx = document.getElementById('heatmapChart');
+            const mergeVals = [...new Set(resultsData.map(r => r.merge_threshold))].sort();
+            const optionalVals = [...new Set(resultsData.map(r => r.optional_threshold))].sort();
+
+            const dataPoints = resultsData.map(r => ({
+                x: r.merge_threshold,
+                y: r.optional_threshold,
+                v: r.quality_weighted_score
+            }));
+
+            new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Quality Score',
+                        data: dataPoints,
+                        backgroundColor: dataPoints.map(p => {
+                            const normalized = (p.v - Math.min(...resultsData.map(r => r.quality_weighted_score))) /
+                                             (Math.max(...resultsData.map(r => r.quality_weighted_score)) - Math.min(...resultsData.map(r => r.quality_weighted_score)));
+                            const r = Math.floor(255 * (1 - normalized));
+                            const g = Math.floor(200 * normalized);
+                            return `rgba(${r}, ${g}, 100, 0.7)`;
+                        }),
+                        pointRadius: 12,
+                        pointHoverRadius: 15
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Quality Score Heatmap',
+                            font: { size: 16 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const point = context.raw;
+                                    return [
+                                        `Merge: ${point.x.toFixed(2)}`,
+                                        `Optional: ${point.y.toFixed(2)}`,
+                                        `Quality: ${point.v.toFixed(2)}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Merge Threshold'
+                            },
+                            min: Math.min(...mergeVals) - 0.05,
+                            max: Math.max(...mergeVals) + 0.05
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Optional Threshold'
+                            },
+                            min: Math.min(...optionalVals) - 0.05,
+                            max: Math.max(...optionalVals) + 0.05
+                        }
+                    }
+                }
+            });
+        }
+
+        // Scatter Plot
+        function createScatter() {
+            const ctx = document.getElementById('scatterChart');
+
+            new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Quality vs Pattern Count',
+                        data: resultsData.map(r => ({
+                            x: r.pattern_count,
+                            y: r.quality_weighted_score,
+                            merge: r.merge_threshold,
+                            optional: r.optional_threshold
+                        })),
+                        backgroundColor: 'rgba(52, 152, 219, 0.6)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        pointRadius: 8,
+                        pointHoverRadius: 12
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Quality Score vs Pattern Count',
+                            font: { size: 16 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const point = context.raw;
+                                    return [
+                                        `Patterns: ${point.x}`,
+                                        `Quality: ${point.y.toFixed(2)}`,
+                                        `Merge: ${point.merge.toFixed(2)}`,
+                                        `Optional: ${point.optional.toFixed(2)}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Pattern Count'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Quality Score'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Pattern Count Chart
+        function createPatternsChart() {
+            const ctx = document.getElementById('patternsChart');
+            const mergeVals = [...new Set(resultsData.map(r => r.merge_threshold))].sort();
+
+            // Group by optional threshold
+            const optionalVals = [...new Set(resultsData.map(r => r.optional_threshold))].sort();
+            const datasets = optionalVals.map((opt, idx) => {
+                const colors = ['#3498db', '#e74c3c', '#2ecc71', '#f39c12', '#9b59b6'];
+                const data = mergeVals.map(merge => {
+                    const result = resultsData.find(r => r.merge_threshold === merge && r.optional_threshold === opt);
+                    return result ? result.pattern_count : null;
+                });
+
+                return {
+                    label: `Optional = ${opt.toFixed(2)}`,
+                    data: data,
+                    borderColor: colors[idx % colors.length],
+                    backgroundColor: colors[idx % colors.length] + '30',
+                    tension: 0.3,
+                    fill: false,
+                    pointRadius: 5
+                };
+            });
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: mergeVals.map(v => v.toFixed(2)),
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Pattern Count vs Merge Threshold (Elbow Curve)',
+                            font: { size: 16 }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Merge Threshold'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Pattern Count'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize charts
+        createHeatmap();
+        createScatter();
+        createPatternsChart();
+
+        // Table sorting
+        let currentSort = { column: 3, ascending: false };
+
+        function sortTable(columnIndex) {
+            const table = document.getElementById('resultsTable');
+            const tbody = table.querySelector('tbody');
+            const rows = Array.from(tbody.querySelectorAll('tr'));
+
+            // Toggle sort direction
+            if (currentSort.column === columnIndex) {
+                currentSort.ascending = !currentSort.ascending;
+            } else {
+                currentSort.column = columnIndex;
+                currentSort.ascending = false;
+            }
+
+            // Sort rows
+            rows.sort((a, b) => {
+                let aVal = a.cells[columnIndex].textContent;
+                let bVal = b.cells[columnIndex].textContent;
+
+                // Try to parse as number
+                const aNum = parseFloat(aVal);
+                const bNum = parseFloat(bVal);
+
+                if (!isNaN(aNum) && !isNaN(bNum)) {
+                    return currentSort.ascending ? aNum - bNum : bNum - aNum;
+                }
+
+                return currentSort.ascending ?
+                    aVal.localeCompare(bVal) :
+                    bVal.localeCompare(aVal);
+            });
+
+            // Reattach rows
+            rows.forEach(row => tbody.appendChild(row));
+
+            // Update headers
+            table.querySelectorAll('th').forEach((th, idx) => {
+                th.classList.remove('sorted-asc', 'sorted-desc');
+                if (idx === columnIndex) {
+                    th.classList.add(currentSort.ascending ? 'sorted-asc' : 'sorted-desc');
+                }
+            });
+        }
+
+        // Search/filter
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#tableBody tr');
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.querySelectorAll('#tableBody tr').forEach(row => {
+                row.style.display = '';
+            });
+        }
+    </script>
+</body>
+</html>

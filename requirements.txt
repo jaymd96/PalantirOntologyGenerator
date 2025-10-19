@@ -1,0 +1,12 @@
+# Foundry Dataset Discovery & Ontology Tools
+# Install with: pip install -r requirements.txt
+
+# LLM Integration (for foundry_describe_cli.py)
+anthropic>=0.18.0
+
+# Foundry SDK (optional - for applying schema updates)
+# Uncomment if you want to apply descriptions to Foundry:
+# foundry-platform-sdk
+
+# Note: Other tools (ontology_cli.py, foundry_dataset_cli.py, etc.)
+# have no external dependencies beyond Python standard library

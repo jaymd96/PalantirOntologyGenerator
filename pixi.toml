@@ -1,0 +1,33 @@
+[project]
+name = "palantir-ontology-tools"
+version = "1.0.0"
+description = "Comprehensive toolkit for discovering Foundry datasets, inferring relationships, and creating/editing Palantir Foundry ontology JSON files"
+authors = ["James"]
+channels = ["conda-forge"]
+platforms = ["osx-arm64", "osx-64", "linux-64", "win-64"]
+
+[dependencies]
+python = ">=3.9"
+pip = "*"
+
+[tasks]
+# Install Python dependencies
+install = "pip install -r requirements.txt"
+
+# CLI shortcuts - main tools
+ontology = { cmd = "python ontology_cli.py", description = "Transactional ontology CLI" }
+foundry = { cmd = "python foundry_dataset_cli.py", description = "Foundry dataset discovery CLI" }
+describe = { cmd = "python foundry_describe_cli.py", description = "LLM-powered description generator" }
+validate = { cmd = "python ontology_validator.py", description = "Validate ontology JSON files" }
+
+# Quick access to guides
+ontology-guide = { cmd = "python ontology_cli.py --llm-txt-guide", description = "Show ontology CLI usage guide" }
+foundry-guide = { cmd = "python foundry_dataset_cli.py --llm-txt-guide", description = "Show Foundry CLI usage guide" }
+
+# Development tasks
+lint = "ruff check *.py"
+format = "black *.py"
+test = "pytest tests/ -v"
+
+# Documentation
+docs = { cmd = "cat README.md", description = "Show README" }

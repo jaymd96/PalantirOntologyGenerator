@@ -1,0 +1,218 @@
+{
+  "metadata": {
+    "input_file": "ontology-3.json",
+    "total_configs": 18,
+    "successful_configs": 18,
+    "merge_range": [
+      0.1,
+      0.35,
+      0.05
+    ],
+    "optional_range": [
+      0.5,
+      0.7,
+      0.1
+    ],
+    "runtime_seconds": 18.414942979812622
+  },
+  "results": [
+    {
+      "cohesion_score": 95.8,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 96.52,
+      "quality_weighted_score": 90.02,
+      "pattern_count": 97,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.1,
+      "optional_threshold": 0.5,
+      "elbow_score": 5.5555555555555625
+    },
+    {
+      "cohesion_score": 94.93,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 96.52,
+      "quality_weighted_score": 89.2,
+      "pattern_count": 97,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.1,
+      "optional_threshold": 0.6,
+      "elbow_score": 5.5555555555555625
+    },
+    {
+      "cohesion_score": 94.04,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 96.52,
+      "quality_weighted_score": 88.36,
+      "pattern_count": 97,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.1,
+      "optional_threshold": 0.7,
+      "elbow_score": 5.5555555555555625
+    },
+    {
+      "cohesion_score": 97.86,
+      "consistency_score": 97.36,
+      "condensation_efficiency": 96.23,
+      "quality_weighted_score": 91.68,
+      "pattern_count": 105,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.15,
+      "optional_threshold": 0.5,
+      "elbow_score": 5.5555555555555625
+    },
+    {
+      "cohesion_score": 96.06,
+      "consistency_score": 97.36,
+      "condensation_efficiency": 96.23,
+      "quality_weighted_score": 89.99,
+      "pattern_count": 105,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.15,
+      "optional_threshold": 0.6,
+      "elbow_score": 5.5555555555555625
+    },
+    {
+      "cohesion_score": 94.72,
+      "consistency_score": 97.36,
+      "condensation_efficiency": 96.23,
+      "quality_weighted_score": 88.75,
+      "pattern_count": 105,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.15,
+      "optional_threshold": 0.7,
+      "elbow_score": 5.5555555555555625
+    },
+    {
+      "cohesion_score": 98.68,
+      "consistency_score": 97.33,
+      "condensation_efficiency": 96.02,
+      "quality_weighted_score": 92.23,
+      "pattern_count": 111,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.2,
+      "optional_threshold": 0.5,
+      "elbow_score": 8.333333333333332
+    },
+    {
+      "cohesion_score": 97.23,
+      "consistency_score": 97.33,
+      "condensation_efficiency": 96.02,
+      "quality_weighted_score": 90.87,
+      "pattern_count": 111,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.2,
+      "optional_threshold": 0.6,
+      "elbow_score": 8.333333333333332
+    },
+    {
+      "cohesion_score": 96.42,
+      "consistency_score": 97.33,
+      "condensation_efficiency": 96.02,
+      "quality_weighted_score": 90.11,
+      "pattern_count": 111,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.2,
+      "optional_threshold": 0.7,
+      "elbow_score": 8.333333333333332
+    },
+    {
+      "cohesion_score": 98.69,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 95.98,
+      "quality_weighted_score": 92.22,
+      "pattern_count": 112,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.25,
+      "optional_threshold": 0.5,
+      "elbow_score": 8.333333333333332
+    },
+    {
+      "cohesion_score": 97.26,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 95.98,
+      "quality_weighted_score": 90.88,
+      "pattern_count": 112,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.25,
+      "optional_threshold": 0.6,
+      "elbow_score": 8.333333333333332
+    },
+    {
+      "cohesion_score": 96.46,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 95.98,
+      "quality_weighted_score": 90.13,
+      "pattern_count": 112,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.25,
+      "optional_threshold": 0.7,
+      "elbow_score": 8.333333333333332
+    },
+    {
+      "cohesion_score": 98.91,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 95.84,
+      "quality_weighted_score": 92.29,
+      "pattern_count": 116,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.3,
+      "optional_threshold": 0.5,
+      "elbow_score": 0.0
+    },
+    {
+      "cohesion_score": 98.28,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 95.84,
+      "quality_weighted_score": 91.7,
+      "pattern_count": 116,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.3,
+      "optional_threshold": 0.6,
+      "elbow_score": 0.0
+    },
+    {
+      "cohesion_score": 98.11,
+      "consistency_score": 97.35,
+      "condensation_efficiency": 95.84,
+      "quality_weighted_score": 91.54,
+      "pattern_count": 116,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.3,
+      "optional_threshold": 0.7,
+      "elbow_score": 0.0
+    },
+    {
+      "cohesion_score": 99.35,
+      "consistency_score": 97.75,
+      "condensation_efficiency": 94.4,
+      "quality_weighted_score": 91.68,
+      "pattern_count": 156,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.35,
+      "optional_threshold": 0.5,
+      "elbow_score": 0.0
+    },
+    {
+      "cohesion_score": 99.35,
+      "consistency_score": 97.75,
+      "condensation_efficiency": 94.4,
+      "quality_weighted_score": 91.68,
+      "pattern_count": 156,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.35,
+      "optional_threshold": 0.6,
+      "elbow_score": 0.0
+    },
+    {
+      "cohesion_score": 99.23,
+      "consistency_score": 97.75,
+      "condensation_efficiency": 94.4,
+      "quality_weighted_score": 91.56,
+      "pattern_count": 156,
+      "total_occurrences": 2787,
+      "merge_threshold": 0.35,
+      "optional_threshold": 0.7,
+      "elbow_score": 0.0
+    }
+  ]
+}

@@ -1,0 +1,961 @@
+# Foundry Dataset Discovery Tool - LLM Usage Guide
+
+## Overview
+
+`foundry_dataset_cli.py` (alias: `foundry-cli`) discovers Palantir Foundry datasets, analyzes their schemas, infers foreign key relationships, and automatically generates or updates ontologies.
+
+**Key capabilities:**
+- List all datasets in a Foundry folder
+- Analyze dataset schemas and column types
+- Intelligently infer foreign key relationships
+- Generate new ontologies from datasets
+- Update existing ontologies transactionally
+- Auto-map dataset columns to ontology properties
+- Auto-create backing dataset references
+
+## Prerequisites
+
+1. **Foundry SDK**: Install with `pip install foundry-platform-sdk`
+2. **Authentication**: Foundry hostname and auth token
+3. **Python tools**: foreign_key_analyzer.py, ontology_editor.py, ontology_generator.py
+
+## Command Reference
+
+### Setup Commands
+
+#### `configure` - Set up authentication
+
+Configure Foundry credentials (stored securely in ~/.foundry_config with 600 permissions).
+
+```bash
+# Interactive configuration
+foundry-cli configure
+
+# With arguments
+foundry-cli configure --hostname mycompany.palantirfoundry.com --token <your-token>
+```
+
+**Arguments:**
+- `--hostname` - Foundry hostname (e.g., mycompany.palantirfoundry.com)
+- `--token` - Auth token from Foundry
+
+**Output:**
+```
+Configuration saved to /Users/you/.foundry_config
+Credentials are stored securely with 600 permissions
+```
+
+---
+
+### Discovery Commands
+
+#### `discover` - List datasets in a folder
+
+Discover all datasets in a Foundry folder.
+
+```bash
+foundry-cli discover <folder_rid> [-o output.json]
+```
+
+**Arguments:**
+- `folder_rid` (required) - Folder RID (e.g., ri.foundry.main.folder.abc123...)
+- `-o, --output` - Save results to JSON file
+
+**Example:**
+```bash
+foundry-cli discover ri.foundry.main.folder.12345678-1234-1234-1234-123456789abc
+
+# With output
+foundry-cli discover ri.foundry.main.folder.12345678... -o datasets.json
+```
+
+**Output:**
+```
+Found 5 dataset(s):
+
+  • Suppliers
+    RID: ri.foundry.main.dataset.aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+    Path: /Supply Chain/Suppliers
+
+  • Parts
+    RID: ri.foundry.main.dataset.bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
+    Path: /Supply Chain/Parts
+
+  • Orders
+    RID: ri.foundry.main.dataset.cccccccc-cccc-cccc-cccc-cccccccccccc
+    Path: /Supply Chain/Orders
+```
+
+---
+
+#### `analyze` - Analyze a single dataset
+
+Analyze schema and column types for a single dataset.
+
+```bash
+foundry-cli analyze <dataset_rid> [-o output.json]
+```
+
+**Arguments:**
+- `dataset_rid` (required) - Dataset RID
+- `-o, --output` - Save schema to JSON file
+
+**Example:**
+```bash
+foundry-cli analyze ri.foundry.main.dataset.abc123...
+```
+
+**Output:**
+```
+Dataset: Suppliers
+Path: /Supply Chain/Suppliers
+
+Columns (8):
+--------------------------------------------------------------------------------
+  supplier_id                    STRING          → STRING          (required)
+  supplier_name                  STRING          → STRING          (nullable)
+  contact_email                  STRING          → STRING          (nullable)
+  country                        STRING          → STRING          (nullable)
+  registration_date              DATE            → DATE            (nullable)
+  annual_revenue                 DOUBLE          → DOUBLE          (nullable)
+  is_active                      BOOLEAN         → BOOLEAN         (nullable)
+  employee_count                 INTEGER         → INTEGER         (nullable)
+```
+
+**Type mapping:**
+- Foundry types (left) automatically mapped to Palantir base types (right)
+- See "Type Mapping" section below for full reference
+
+---
+
+#### `infer-relationships` - Infer foreign keys
+
+Analyze all datasets in a folder and infer foreign key relationships using intelligent heuristics.
+
+```bash
+foundry-cli infer-relationships <folder_rid> [-o output.json]
+```
+
+**Arguments:**
+- `folder_rid` (required) - Folder RID containing datasets
+- `-o, --output` - Save relationships to JSON file
+
+**Example:**
+```bash
+foundry-cli infer-relationships ri.foundry.main.folder.abc123... -o relationships.json
+```
+
+**Output:**
+```
+================================================================================
+INFERRED FOREIGN KEY RELATIONSHIPS
+================================================================================
+
+Total relationships detected: 12
+
+VERY HIGH CONFIDENCE (3 relationships)
+--------------------------------------------------------------------------------
+
+  Orders.supplier_rid
+    → Suppliers
+    Type: many_to_one
+    Strategy: rid_pattern
+    Notes: Column 'supplier_rid' appears to be a RID reference to Suppliers
+
+  Parts.manufacturer_rid
+    → Manufacturers
+    Type: many_to_one
+    Strategy: rid_pattern
+    Notes: Column 'manufacturer_rid' appears to be a RID reference to Manufacturers
+
+HIGH CONFIDENCE (5 relationships)
+--------------------------------------------------------------------------------
+
+  Orders.customer_id
+    → Customers
+    Type: many_to_one
+    Strategy: naming_suffix
+    Notes: Column 'customer_id' follows foreign key naming pattern (customer + _id)
+
+  OrderItems.part_id
+    → Parts
+    Type: many_to_one
+    Strategy: naming_suffix
+    Notes: Column 'part_id' follows foreign key naming pattern (part + _id)
+
+MEDIUM CONFIDENCE (4 relationships)
+--------------------------------------------------------------------------------
+
+  Shipments.warehouse
+    → Warehouses
+    Type: many_to_one
+    Strategy: table_name_match
+    Notes: Column 'warehouse' matches table name 'Warehouses'
+```
+
+**Inference strategies:**
+1. **RID Pattern** (VERY_HIGH confidence): Detects columns with RID values (e.g., `supplier_rid`)
+2. **Naming Suffix** (HIGH confidence): Analyzes suffixes like `_id`, `_rid`, `_key` (e.g., `customer_id` → Customers)
+3. **Table Name Match** (MEDIUM confidence): Column name matches a table name (e.g., `supplier` → Supplier)
+
+See "Foreign Key Inference" section below for details.
+
+---
+
+### Ontology Generation Commands
+
+#### `generate-ontology` - Create new ontology
+
+Generate a complete ontology from Foundry datasets.
+
+```bash
+foundry-cli generate-ontology <folder_rid> <ontology_name> -o <output.json>
+```
+
+**Arguments:**
+- `folder_rid` (required) - Folder RID containing datasets
+- `ontology_name` (required) - Display name for ontology
+- `-o, --output` (required) - Output ontology JSON file
+
+**Example:**
+```bash
+foundry-cli generate-ontology ri.foundry.main.folder.abc123... "Supply Chain" -o supply_chain_ontology.json
+```
+
+**What it does:**
+1. Discovers all datasets in folder
+2. Fetches schemas for each dataset
+3. Infers foreign key relationships
+4. Creates object type for each dataset
+5. Adds properties for each column (auto-mapped types)
+6. Creates relationships for HIGH and VERY_HIGH confidence inferences
+7. Exports complete ontology JSON
+
+**Output:**
+```
+Step 1: Discovering datasets...
+✓ Found 8 datasets
+
+Step 2: Fetching schemas...
+✓ Loaded 8 schemas
+
+Step 3: Inferring relationships...
+✓ Inferred 15 relationships
+
+Step 4: Building ontology...
+✓ Created 8 object types
+
+Step 5: Adding relationships...
+✓ Added 8 relationships
+
+Step 6: Exporting ontology...
+✓ Ontology saved to supply_chain_ontology.json
+
+Summary
+  Object Types: 8
+  Relationships: 8
+  Confidence: Only HIGH and VERY_HIGH relationships included
+```
+
+**Notes:**
+- Only HIGH and VERY_HIGH confidence relationships are added
+- Primary key auto-detected (first column with 'id', 'key', or 'rid' in name)
+- Properties auto-typed using Foundry → Palantir mapping
+- STRING properties are searchable by default
+- Numeric/date properties are sortable by default
+
+---
+
+#### `update-ontology` - Update existing ontology
+
+Add datasets to an existing ontology file (transactional with commit/rollback).
+
+```bash
+foundry-cli update-ontology <folder_rid> <ontology_file>
+```
+
+**Arguments:**
+- `folder_rid` (required) - Folder RID containing new datasets
+- `ontology_file` (required) - Existing ontology JSON file to update
+
+**Example:**
+```bash
+foundry-cli update-ontology ri.foundry.main.folder.abc123... my_ontology.json
+```
+
+**What it does:**
+1. Starts transaction (locks ontology file)
+2. Discovers datasets and fetches schemas
+3. Infers relationships
+4. Adds object types with backing dataset RIDs
+5. Adds properties with column mappings
+6. Adds relationships (HIGH/VERY_HIGH confidence)
+7. Commits transaction
+
+**Output:**
+```
+Starting transaction...
+
+Step 1: Discovering datasets...
+✓ Found 3 datasets
+
+Step 2: Fetching schemas...
+✓ Loaded 3 schemas
+
+Step 3: Inferring relationships...
+✓ Inferred 5 relationships
+
+Step 4: Updating ontology...
+✓ Added object type: Warehouses
+✓ Added object type: Inventory
+✓ Added object type: Shipments
+✓ Added 3 object types
+
+Step 5: Adding relationships...
+✓ Added relationship: inventory_warehouse_id
+✓ Added relationship: shipments_warehouse_id
+✓ Added 2 relationships
+
+Step 6: Saving changes...
+Committing transaction...
+✓ Ontology updated: my_ontology.json
+
+Summary
+  Object Types Added: 3
+  Relationships Added: 2
+  Confidence: Only HIGH and VERY_HIGH relationships included
+```
+
+**Features:**
+- **Transactional**: Uses same transaction system as `ontology_cli.py`
+- **Shortcode reuse**: Auto-detects and uses existing ontology shortcode
+- **Backing datasets**: Adds `objectSetRid` linking to Foundry datasets
+- **Column mapping**: Auto-maps properties to dataset columns
+- **Safe**: Skips duplicates, rolls back on error
+
+---
+
+## Type Mapping
+
+Foundry dataset column types are automatically mapped to Palantir ontology base types:
+
+| Foundry Type | Palantir Type | Notes |
+|--------------|---------------|-------|
+| **Strings** |
+| STRING | STRING | Text data |
+| TEXT | STRING | Long text |
+| VARCHAR | STRING | Variable-length text |
+| **Integers** |
+| INTEGER | INTEGER | 32-bit integer |
+| INT | INTEGER | Alias for INTEGER |
+| BIGINT | LONG | 64-bit integer |
+| LONG | LONG | 64-bit integer |
+| **Decimals** |
+| DOUBLE | DOUBLE | 64-bit float (high precision) |
+| FLOAT | FLOAT | 32-bit float |
+| DECIMAL | DOUBLE | Arbitrary precision → DOUBLE |
+| NUMERIC | DOUBLE | Arbitrary precision → DOUBLE |
+| **Boolean** |
+| BOOLEAN | BOOLEAN | True/false |
+| BOOL | BOOLEAN | Alias for BOOLEAN |
+| **Date/Time** |
+| DATE | DATE | Date only (no time) |
+| TIMESTAMP | TIMESTAMP | Date + time with timezone |
+| DATETIME | TIMESTAMP | Alias for TIMESTAMP |
+| **Geospatial** |
+| GEOPOINT | GEOPOINT | Single lat/long coordinate |
+| GEOGRAPHY | GEOSHAPE | Geographic shapes/polygons |
+| **Arrays** |
+| ARRAY | ARRAY | Array/list type |
+
+**Unknown types default to STRING**
+
+---
+
+## Foreign Key Inference
+
+The tool uses 3 strategies to infer foreign key relationships between datasets:
+
+### Strategy 1: RID Pattern Matching (VERY_HIGH Confidence: 90%+)
+
+Detects columns that store RID values referencing other objects.
+
+**Detection criteria:**
+- Column type suggests RID: `string`, `resource`
+- Column name contains: `rid`, `_ref`, `_resource_id`
+
+**Examples:**
+```
+supplier_rid        → Suppliers table    (VERY_HIGH confidence)
+dataset_rid         → Datasets table     (VERY_HIGH confidence)
+user_ref            → Users table        (VERY_HIGH confidence)
+manufacturer_rid    → Manufacturers      (VERY_HIGH confidence)
+```
+
+**How it works:**
+1. Detect RID-typed columns (string type + rid/ref in name)
+2. Remove suffixes: `_rid`, `_ref`, `_resource_id`
+3. Match cleaned name to dataset names (exact or singular/plural)
+4. Create relationship with VERY_HIGH confidence
+
+---
+
+### Strategy 2: Naming Convention with Suffix (HIGH Confidence: 70-90%)
+
+Analyzes common foreign key naming patterns.
+
+**Recognized suffixes:**
+- `_id` (most common)
+- `_rid`
+- `_key`
+- `_fk`
+- `_ref`
+
+**Examples:**
+```
+customer_id         → Customers table    (HIGH confidence)
+part_id             → Parts table        (HIGH confidence)
+warehouse_key       → Warehouses table   (HIGH confidence)
+supplier_fk         → Suppliers table    (HIGH confidence)
+```
+
+**How it works:**
+1. Match column name against suffix patterns
+2. Extract base name (e.g., `customer` from `customer_id`)
+3. Normalize and look up in dataset names
+4. Try exact match, plural/singular variations, PascalCase
+5. Create relationship with HIGH confidence
+
+---
+
+### Strategy 3: Table Name Match (MEDIUM Confidence: 50-70%)
+
+Detects when a column name directly matches a table name.
+
+**Examples:**
+```
+Column "supplier" in Parts table → Supplier table    (MEDIUM confidence)
+Column "warehouse" in Orders → Warehouses table      (MEDIUM confidence)
+```
+
+**How it works:**
+1. Normalize column name
+2. Check if it matches any dataset name
+3. Avoid self-references
+4. Create relationship with MEDIUM confidence
+
+---
+
+### Confidence Levels
+
+| Level | Range | Description | Use Cases |
+|-------|-------|-------------|-----------|
+| VERY_HIGH | 90%+ | RID pattern match, explicit metadata | Auto-include in ontology |
+| HIGH | 70-90% | Strong naming convention (e.g., `customer_id`) | Auto-include in ontology |
+| MEDIUM | 50-70% | Table name match | Review before including |
+| LOW | 30-50% | Weak pattern match | Manual review required |
+| VERY_LOW | <30% | Ambiguous | Manual review required |
+
+**Default behavior:**
+- `generate-ontology` and `update-ontology` only include **HIGH** and **VERY_HIGH** confidence relationships
+- `infer-relationships` reports all confidence levels for review
+
+---
+
+### Deduplication
+
+When multiple strategies detect the same relationship:
+- Keep the **highest confidence** match
+- Example: `customer_id` detected by both suffix (HIGH) and table name (MEDIUM) → Keep HIGH
+
+---
+
+## Integration with Ontology Tools
+
+The Foundry CLI integrates seamlessly with the existing ontology tools:
+
+### With `ontology_cli.py`
+
+```bash
+# 1. Generate base ontology from Foundry datasets
+foundry-cli generate-ontology ri.foundry.main.folder.abc123... "My Ontology" -o ontology.json
+
+# 2. Add custom refinements using ontology CLI
+python3 ontology_cli.py begin ontology.json
+
+# 3. Add custom action types
+python3 ontology_cli.py add-action-type CreateOrder
+
+# 4. Commit changes
+python3 ontology_cli.py commit
+```
+
+### With `ontology_editor.py`
+
+```python
+from ontology_editor import OntologyEditor
+
+# Load ontology generated by Foundry CLI
+with open('ontology.json', 'r') as f:
+    data = json.load(f)
+
+editor = OntologyEditor(data)
+
+# Add custom refinements
+editor.add_property('Supplier', 'risk_score', 'DOUBLE')
+
+# Export
+with open('ontology.json', 'w') as f:
+    json.dump(editor.data, f, indent=2)
+```
+
+### With `ontology_validator.py`
+
+```bash
+# Validate generated ontology
+python3 ontology_validator.py ontology.json
+```
+
+---
+
+## Common Workflows
+
+### Workflow 1: New Ontology from Foundry Folder
+
+Generate a complete ontology from an existing Foundry folder structure.
+
+```bash
+# 1. Configure (one-time setup)
+foundry-cli configure --hostname mycompany.palantirfoundry.com --token <token>
+
+# 2. Preview datasets
+foundry-cli discover ri.foundry.main.folder.abc123...
+
+# 3. Review relationships
+foundry-cli infer-relationships ri.foundry.main.folder.abc123... -o relationships.json
+
+# 4. Generate ontology
+foundry-cli generate-ontology ri.foundry.main.folder.abc123... "Supply Chain" -o ontology.json
+
+# 5. Validate
+python3 ontology_validator.py ontology.json
+
+# 6. Refine with CLI (optional)
+python3 ontology_cli.py begin ontology.json
+python3 ontology_cli.py add-action-type ProcessOrder
+python3 ontology_cli.py commit
+```
+
+---
+
+### Workflow 2: Add Foundry Datasets to Existing Ontology
+
+Add new datasets to an ontology you're already working with.
+
+```bash
+# 1. Update ontology with new datasets (transactional)
+foundry-cli update-ontology ri.foundry.main.folder.new_datasets... existing_ontology.json
+
+# Result: Ontology now includes:
+# - New object types with backing dataset RIDs
+# - Properties auto-mapped to columns
+# - Inferred relationships (HIGH/VERY_HIGH confidence)
+# - Existing ontology content preserved
+# - Shortcode auto-detected and reused
+```
+
+---
+
+### Workflow 3: Review Relationship Inferences Before Committing
+
+Review inferred relationships before adding them to your ontology.
+
+```bash
+# 1. Infer and save relationships
+foundry-cli infer-relationships ri.foundry.main.folder.abc123... -o relationships.json
+
+# 2. Review JSON output
+cat relationships.json | jq '.[] | select(.confidence == "high" or .confidence == "very_high")'
+
+# 3. Generate ontology (only includes HIGH/VERY_HIGH)
+foundry-cli generate-ontology ri.foundry.main.folder.abc123... "My Ontology" -o ontology.json
+
+# 4. Manually add MEDIUM confidence relationships if needed
+python3 ontology_cli.py begin ontology.json
+python3 ontology_cli.py add-relationship Shipments Warehouses shipments_warehouse
+python3 ontology_cli.py commit
+```
+
+---
+
+### Workflow 4: Analyze Single Dataset Before Adding
+
+Inspect a specific dataset's schema before including it.
+
+```bash
+# 1. Analyze dataset
+foundry-cli analyze ri.foundry.main.dataset.abc123... -o schema.json
+
+# 2. Review schema
+cat schema.json | jq '.schema.fields[] | {name: .name, type: .type}'
+
+# 3. If looks good, add to ontology
+foundry-cli update-ontology ri.foundry.main.folder.abc123... my_ontology.json
+```
+
+---
+
+### Workflow 5: Batch Processing Multiple Folders
+
+Generate ontologies for multiple Foundry folders.
+
+```bash
+#!/bin/bash
+
+FOLDERS=(
+  "ri.foundry.main.folder.supply_chain_folder..."
+  "ri.foundry.main.folder.logistics_folder..."
+  "ri.foundry.main.folder.finance_folder..."
+)
+
+for folder in "${FOLDERS[@]}"; do
+  name=$(echo $folder | cut -d'.' -f5)
+  foundry-cli generate-ontology "$folder" "$name" -o "${name}_ontology.json"
+  python3 ontology_validator.py "${name}_ontology.json"
+done
+```
+
+---
+
+## Best Practices
+
+### 1. Always Review Inferred Relationships
+
+```bash
+# Don't blindly generate - review first
+foundry-cli infer-relationships <folder_rid> -o relationships.json
+
+# Review the JSON
+cat relationships.json | jq '.[] | {source: .source_column, target: .target_dataset, confidence: .confidence}'
+
+# Then generate
+foundry-cli generate-ontology <folder_rid> "My Ontology" -o ontology.json
+```
+
+### 2. Use Transactions for Updates
+
+The `update-ontology` command is transactional:
+- Creates backup
+- Locks file during update
+- Commits atomically
+- Rolls back on error
+
+Always prefer `update-ontology` over manual JSON editing.
+
+### 3. Validate After Generation
+
+```bash
+# Always validate
+foundry-cli generate-ontology <folder_rid> "My Ontology" -o ontology.json
+python3 ontology_validator.py ontology.json
+```
+
+### 4. Secure Your Credentials
+
+```bash
+# Config file is stored with 600 permissions
+ls -la ~/.foundry_config
+# -rw------- 1 user user 142 Jan 15 10:30 /Users/user/.foundry_config
+
+# Alternatively, use environment variables
+export FOUNDRY_TOKEN="..."
+foundry-cli configure --hostname mycompany.palantirfoundry.com --token "$FOUNDRY_TOKEN"
+```
+
+### 5. Save Intermediate Results
+
+```bash
+# Save datasets list
+foundry-cli discover <folder_rid> -o datasets.json
+
+# Save relationships
+foundry-cli infer-relationships <folder_rid> -o relationships.json
+
+# Save schemas
+foundry-cli analyze <dataset_rid> -o schema.json
+
+# Benefits:
+# - Audit trail
+# - Reproducibility
+# - Review before committing
+```
+
+### 6. Handle Large Folders Incrementally
+
+```bash
+# For folders with 50+ datasets:
+
+# 1. Discover and review
+foundry-cli discover <folder_rid> -o datasets.json
+
+# 2. Analyze key datasets individually
+for rid in $(cat datasets.json | jq -r '.[].rid'); do
+  foundry-cli analyze $rid -o "schema_$rid.json"
+done
+
+# 3. Generate ontology in batches
+# (manually create sub-folders in Foundry, or filter by pattern)
+```
+
+### 7. Combine with Ontology CLI for Refinement
+
+```bash
+# Generate base ontology
+foundry-cli generate-ontology <folder_rid> "Supply Chain" -o ontology.json
+
+# Refine with CLI
+python3 ontology_cli.py begin ontology.json
+
+# Add custom relationships (MEDIUM confidence ones you reviewed)
+python3 ontology_cli.py add-relationship Parts Warehouses parts_warehouse
+
+# Add action types (not inferred from datasets)
+python3 ontology_cli.py add-action-type CreateOrder
+python3 ontology_cli.py add-action-type ShipOrder
+
+# Commit
+python3 ontology_cli.py commit
+```
+
+---
+
+## Troubleshooting
+
+### Error: "Not configured. Run: foundry-cli configure"
+
+**Cause:** No credentials saved.
+
+**Solution:**
+```bash
+foundry-cli configure --hostname mycompany.palantirfoundry.com --token <token>
+```
+
+---
+
+### Error: "Foundry SDK not installed"
+
+**Cause:** Missing Python package.
+
+**Solution:**
+```bash
+pip install foundry-platform-sdk
+```
+
+---
+
+### Error: "Failed to list datasets: AuthenticationError"
+
+**Cause:** Invalid or expired token.
+
+**Solution:**
+```bash
+# Get new token from Foundry
+# Reconfigure
+foundry-cli configure --hostname mycompany.palantirfoundry.com --token <new-token>
+```
+
+---
+
+### Warning: "Skipped {object_type}: already exists"
+
+**Cause:** Object type already exists in ontology (when using `update-ontology`).
+
+**Solution:** This is normal behavior. The tool skips duplicates to avoid conflicts.
+
+---
+
+### No relationships detected
+
+**Cause:** Datasets don't follow naming conventions, or truly have no relationships.
+
+**Solution:**
+1. Review dataset schemas: `foundry-cli analyze <dataset_rid>`
+2. Look for ID columns that should be foreign keys
+3. Manually add relationships using `ontology_cli.py`:
+   ```bash
+   python3 ontology_cli.py begin ontology.json
+   python3 ontology_cli.py add-relationship SourceType TargetType relationship_id
+   python3 ontology_cli.py commit
+   ```
+
+---
+
+## Output Files
+
+### datasets.json (from `discover`)
+
+```json
+[
+  {
+    "rid": "ri.foundry.main.dataset.abc123...",
+    "path": "/Supply Chain/Suppliers",
+    "name": "Suppliers"
+  },
+  {
+    "rid": "ri.foundry.main.dataset.def456...",
+    "path": "/Supply Chain/Parts",
+    "name": "Parts"
+  }
+]
+```
+
+### schema.json (from `analyze`)
+
+```json
+{
+  "rid": "ri.foundry.main.dataset.abc123...",
+  "name": "Suppliers",
+  "path": "/Supply Chain/Suppliers",
+  "schema": {
+    "fields": [
+      {
+        "name": "supplier_id",
+        "type": "STRING",
+        "nullable": false
+      },
+      {
+        "name": "supplier_name",
+        "type": "STRING",
+        "nullable": true
+      },
+      {
+        "name": "annual_revenue",
+        "type": "DOUBLE",
+        "nullable": true
+      }
+    ]
+  }
+}
+```
+
+### relationships.json (from `infer-relationships`)
+
+```json
+[
+  {
+    "source_dataset": "Orders",
+    "source_dataset_rid": "ri.foundry.main.dataset.abc123...",
+    "source_column": "supplier_id",
+    "target_dataset": "Suppliers",
+    "target_dataset_rid": "ri.foundry.main.dataset.def456...",
+    "relationship_type": "many_to_one",
+    "confidence": "high",
+    "inference_strategy": "naming_suffix",
+    "notes": "Column 'supplier_id' follows foreign key naming pattern (supplier + _id)"
+  },
+  {
+    "source_dataset": "Orders",
+    "source_dataset_rid": "ri.foundry.main.dataset.abc123...",
+    "source_column": "customer_rid",
+    "target_dataset": "Customers",
+    "target_dataset_rid": "ri.foundry.main.dataset.ghi789...",
+    "relationship_type": "many_to_one",
+    "confidence": "very_high",
+    "inference_strategy": "rid_pattern",
+    "notes": "Column 'customer_rid' appears to be a RID reference to Customers"
+  }
+]
+```
+
+---
+
+## Advanced Usage
+
+### Custom Type Mapping
+
+Edit `FOUNDRY_TO_PALANTIR_TYPE_MAP` in `foundry_dataset_cli.py`:
+
+```python
+FOUNDRY_TO_PALANTIR_TYPE_MAP = {
+    "STRING": "STRING",
+    "CUSTOM_TYPE": "STRING",  # Add custom mappings
+    # ... existing mappings
+}
+```
+
+### Programmatic Usage
+
+```python
+from foundry_dataset_cli import FoundryClient, ForeignKeyAnalyzer
+from foreign_key_analyzer import Dataset, Column
+
+# Create client
+config = {'hostname': 'mycompany.palantirfoundry.com', 'token': 'xxx'}
+client = FoundryClient(config['hostname'], config['token'])
+
+# List datasets
+datasets_info = client.list_datasets_in_folder('ri.foundry.main.folder.abc123...')
+
+# Get schema
+schema = client.get_dataset_schema('ri.foundry.main.dataset.def456...')
+
+# Infer relationships
+analyzer = ForeignKeyAnalyzer()
+relationships = analyzer.analyze_folder(datasets)
+
+# Generate report
+report = analyzer.generate_relationship_report(relationships)
+print(report)
+```
+
+---
+
+## Quick Reference
+
+```bash
+# Setup
+foundry-cli configure
+
+# Discovery
+foundry-cli discover <folder_rid>
+foundry-cli analyze <dataset_rid>
+foundry-cli infer-relationships <folder_rid>
+
+# Generation
+foundry-cli generate-ontology <folder_rid> "Name" -o ontology.json
+foundry-cli update-ontology <folder_rid> ontology.json
+
+# Help
+foundry-cli --help
+foundry-cli --llm-txt-guide
+```
+
+---
+
+## Related Documentation
+
+- **foreign_key_analyzer.py**: Foreign key inference engine
+- **ontology_cli.py**: Ontology editing CLI (use `--llm-txt-guide`)
+- **ontology_editor.py**: Programmatic ontology editing
+- **ontology_generator.py**: Ontology builder
+- **ontology_validator.py**: Ontology validation
+- **llms.txt**: Ontology CLI usage guide
+- **ONTOLOGY_GUIDE.md**: Complete ontology reference
+- **TEMPLATES.md**: JSON templates
+
+---
+
+## Summary
+
+The Foundry Dataset Discovery Tool provides:
+
+✅ **Automatic discovery** of Foundry datasets
+✅ **Schema analysis** with type mapping
+✅ **Intelligent foreign key inference** (3 strategies, 5 confidence levels)
+✅ **Ontology generation** from datasets
+✅ **Transactional updates** to existing ontologies
+✅ **Auto-mapping** of columns to properties
+✅ **Backing dataset** references (objectSetRid)
+✅ **Integration** with existing ontology tools
+
+**Use this tool to:** Bootstrap ontologies from existing Foundry data, avoiding manual schema transcription and relationship definition.

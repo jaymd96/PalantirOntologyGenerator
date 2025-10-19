@@ -1,0 +1,119 @@
+{
+  "metadata": {
+    "input_file": "example.json",
+    "total_configs": 9,
+    "successful_configs": 9,
+    "merge_range": [
+      0.6,
+      0.8,
+      0.1
+    ],
+    "optional_range": [
+      0.7,
+      0.9,
+      0.1
+    ],
+    "runtime_seconds": 0.2368156909942627
+  },
+  "results": [
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.6,
+      "optional_threshold": 0.7,
+      "elbow_score": 0
+    },
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.6,
+      "optional_threshold": 0.8,
+      "elbow_score": 0
+    },
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.6,
+      "optional_threshold": 0.9,
+      "elbow_score": 0
+    },
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.7,
+      "optional_threshold": 0.7,
+      "elbow_score": 0
+    },
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.7,
+      "optional_threshold": 0.8,
+      "elbow_score": 0
+    },
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.7,
+      "optional_threshold": 0.9,
+      "elbow_score": 0
+    },
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.8,
+      "optional_threshold": 0.7,
+      "elbow_score": 0
+    },
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.8,
+      "optional_threshold": 0.8,
+      "elbow_score": 0
+    },
+    {
+      "cohesion_score": 100.0,
+      "consistency_score": 100.0,
+      "condensation_efficiency": 25.0,
+      "quality_weighted_score": 25.0,
+      "pattern_count": 3,
+      "total_occurrences": 4,
+      "merge_threshold": 0.8,
+      "optional_threshold": 0.9,
+      "elbow_score": 0
+    }
+  ]
+}

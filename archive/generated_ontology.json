@@ -1,0 +1,543 @@
+{
+  "version": 2,
+  "objectTypes": [
+    {
+      "id": "mycompany.parts",
+      "rid": "ri.ontology.main.object-type.ebf83292-e57e-4692-9fec-cff04a8260fc",
+      "apiName": "Part",
+      "status": {
+        "type": "experimental",
+        "experimental": {}
+      },
+      "redacted": null,
+      "primaryKeys": [
+        "part_id"
+      ],
+      "properties": [
+        {
+          "rid": "ri.ontology.main.property.891b9918-9f3f-4eb2-9d3b-aef7db4fbef7",
+          "id": "part_id",
+          "apiName": "partId",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Part ID",
+            "description": null,
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "STRING"
+          },
+          "type": "singular",
+          "indexedForSearch": true,
+          "renderHints": [
+            "SELECTABLE",
+            "SORTABLE"
+          ],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": true,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": null,
+          "source": null,
+          "primaryKeyMapping": {}
+        },
+        {
+          "rid": "ri.ontology.main.property.09555f41-23cf-4925-aeb5-57fd89a220b2",
+          "id": "part_name",
+          "apiName": "partName",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Part Name",
+            "description": null,
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "STRING"
+          },
+          "type": "singular",
+          "indexedForSearch": true,
+          "renderHints": [
+            "SELECTABLE"
+          ],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": true,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": null,
+          "source": null,
+          "primaryKeyMapping": {}
+        },
+        {
+          "rid": "ri.ontology.main.property.cfb06c11-270a-4cea-9a64-051037db4728",
+          "id": "description",
+          "apiName": "description",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Description",
+            "description": null,
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "STRING"
+          },
+          "type": "singular",
+          "indexedForSearch": false,
+          "renderHints": [],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": false,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": null,
+          "source": null,
+          "primaryKeyMapping": {}
+        },
+        {
+          "rid": "ri.ontology.main.property.551a75d1-0e5d-4ff2-8a79-b54f1ef9c77c",
+          "id": "unit_cost",
+          "apiName": "unitCost",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Unit Cost",
+            "description": null,
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "DOUBLE"
+          },
+          "type": "singular",
+          "indexedForSearch": false,
+          "renderHints": [
+            "SORTABLE"
+          ],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": false,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": {
+            "type": "number",
+            "number": {
+              "base": {
+                "useGrouping": true,
+                "minimumFractionDigits": 2,
+                "maximumFractionDigits": 2
+              }
+            }
+          },
+          "source": null,
+          "primaryKeyMapping": {}
+        },
+        {
+          "rid": "ri.ontology.main.property.ecd4b65f-7263-4157-aa01-8e4ddf71da11",
+          "id": "stock_quantity",
+          "apiName": "stockQuantity",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Stock Quantity",
+            "description": null,
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "INTEGER"
+          },
+          "type": "singular",
+          "indexedForSearch": false,
+          "renderHints": [
+            "SORTABLE"
+          ],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": false,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": null,
+          "source": null,
+          "primaryKeyMapping": {}
+        }
+      ],
+      "datasources": [],
+      "propertyValuePointerDatasourceMapping": {
+        "timeSeriesConfig": {}
+      },
+      "onlyAllowPrivilegedEdits": false,
+      "titlePropertyId": "part_id",
+      "displayMetadata": {
+        "displayName": "Part",
+        "pluralDisplayName": "Parts",
+        "description": "Manufacturing parts in inventory",
+        "visibility": "NORMAL",
+        "groupDisplayName": null,
+        "icon": {
+          "type": "blueprint",
+          "blueprint": {
+            "color": "#4C90F0",
+            "locator": "cube"
+          }
+        }
+      },
+      "traits": {},
+      "entityConfig": {
+        "objectDbTypeConfigs": {
+          "highbury": {
+            "objectDbConfigs": {
+              "ri.highbury.main.cluster.1": {
+                "configValue": "{}"
+              }
+            }
+          }
+        }
+      },
+      "arePatchesEnabled": true,
+      "targetStorageBackend": {
+        "type": "objectStorageV2",
+        "objectStorageV2": {}
+      },
+      "actionLogsRequired": false,
+      "editsResolutionStrategies": {},
+      "aliases": [],
+      "stagedSchemaMigrations": {
+        "migrations": {}
+      },
+      "migrationStatus": {
+        "type": "migrationNotAttempted",
+        "migrationNotAttempted": {}
+      },
+      "copyEditsWhenIndexingOnBranch": true,
+      "interfaces": [],
+      "typeGroups": [
+        "ri.ontology.main.type-group.8abf39f0-46aa-4113-8240-223affcc4a13"
+      ],
+      "trackEditHistory": false,
+      "isHighScaleIndexingEnabled": false
+    },
+    {
+      "id": "mycompany.suppliers",
+      "rid": "ri.ontology.main.object-type.9339abca-38ff-49fe-b666-869f376a54fc",
+      "apiName": "Supplier",
+      "status": {
+        "type": "experimental",
+        "experimental": {}
+      },
+      "redacted": null,
+      "primaryKeys": [
+        "supplier_id"
+      ],
+      "properties": [
+        {
+          "rid": "ri.ontology.main.property.78854c6e-e972-4f85-9d20-7f80942977bc",
+          "id": "supplier_id",
+          "apiName": "supplierId",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Supplier ID",
+            "description": null,
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "STRING"
+          },
+          "type": "singular",
+          "indexedForSearch": true,
+          "renderHints": [
+            "SELECTABLE",
+            "SORTABLE"
+          ],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": true,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": null,
+          "source": null,
+          "primaryKeyMapping": {}
+        },
+        {
+          "rid": "ri.ontology.main.property.f30360c6-3006-4ab6-9579-0fd828fb683c",
+          "id": "supplier_name",
+          "apiName": "supplierName",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Supplier Name",
+            "description": null,
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "STRING"
+          },
+          "type": "singular",
+          "indexedForSearch": true,
+          "renderHints": [
+            "SELECTABLE"
+          ],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": true,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": null,
+          "source": null,
+          "primaryKeyMapping": {}
+        },
+        {
+          "rid": "ri.ontology.main.property.1f64cfc1-a689-4a02-b814-2c97a5ea2148",
+          "id": "contact_email",
+          "apiName": "contactEmail",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Contact Email",
+            "description": null,
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "STRING"
+          },
+          "type": "singular",
+          "indexedForSearch": false,
+          "renderHints": [],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": false,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": null,
+          "source": null,
+          "primaryKeyMapping": {}
+        },
+        {
+          "rid": "ri.ontology.main.property.b9968905-8af0-4421-a568-dc4895a42a04",
+          "id": "rating",
+          "apiName": "rating",
+          "sharedPropertyTypeApiName": null,
+          "sharedPropertyTypeRid": null,
+          "displayMetadata": {
+            "displayName": "Rating",
+            "description": "Supplier quality rating (1-5)",
+            "visibility": "NORMAL"
+          },
+          "baseType": {
+            "type": "DOUBLE"
+          },
+          "type": "singular",
+          "indexedForSearch": false,
+          "renderHints": [],
+          "typeClasses": [],
+          "status": {
+            "type": "experimental",
+            "experimental": {}
+          },
+          "searchCapabilities": {
+            "wildcardOptimized": false,
+            "fullTextRegex": false
+          },
+          "inlineAction": null,
+          "ruleSetBinding": null,
+          "baseFormatter": {
+            "type": "number",
+            "number": {
+              "base": {
+                "useGrouping": true,
+                "minimumFractionDigits": 1,
+                "maximumFractionDigits": 1
+              }
+            }
+          },
+          "source": null,
+          "primaryKeyMapping": {}
+        }
+      ],
+      "datasources": [],
+      "propertyValuePointerDatasourceMapping": {
+        "timeSeriesConfig": {}
+      },
+      "onlyAllowPrivilegedEdits": false,
+      "titlePropertyId": "supplier_id",
+      "displayMetadata": {
+        "displayName": "Supplier",
+        "pluralDisplayName": "Suppliers",
+        "description": "Parts suppliers",
+        "visibility": "NORMAL",
+        "groupDisplayName": null,
+        "icon": {
+          "type": "blueprint",
+          "blueprint": {
+            "color": "#E74C3C",
+            "locator": "shop"
+          }
+        }
+      },
+      "traits": {},
+      "entityConfig": {
+        "objectDbTypeConfigs": {
+          "highbury": {
+            "objectDbConfigs": {
+              "ri.highbury.main.cluster.1": {
+                "configValue": "{}"
+              }
+            }
+          }
+        }
+      },
+      "arePatchesEnabled": true,
+      "targetStorageBackend": {
+        "type": "objectStorageV2",
+        "objectStorageV2": {}
+      },
+      "actionLogsRequired": false,
+      "editsResolutionStrategies": {},
+      "aliases": [],
+      "stagedSchemaMigrations": {
+        "migrations": {}
+      },
+      "migrationStatus": {
+        "type": "migrationNotAttempted",
+        "migrationNotAttempted": {}
+      },
+      "copyEditsWhenIndexingOnBranch": true,
+      "interfaces": [],
+      "typeGroups": [
+        "ri.ontology.main.type-group.8abf39f0-46aa-4113-8240-223affcc4a13"
+      ],
+      "trackEditHistory": false,
+      "isHighScaleIndexingEnabled": false
+    }
+  ],
+  "relations": [
+    {
+      "id": "part_supplier",
+      "rid": "ri.ontology.main.relation.a5c58ab2-2e18-4af7-b8e5-62b56438bed4",
+      "status": {
+        "type": "experimental",
+        "experimental": {}
+      },
+      "description": null,
+      "redacted": null,
+      "definition": {
+        "type": "oneToMany",
+        "oneToMany": {
+          "oneToManyLinkMetadata": {
+            "apiName": "suppliedParts",
+            "displayMetadata": {
+              "displayName": "Supplied Parts",
+              "visibility": "NORMAL"
+            },
+            "typeClasses": []
+          },
+          "manyToOneLinkMetadata": {
+            "apiName": "supplier",
+            "displayMetadata": {
+              "displayName": "Supplier",
+              "visibility": "NORMAL"
+            },
+            "typeClasses": []
+          },
+          "oneType": "ri.ontology.main.object-type.9339abca-38ff-49fe-b666-869f376a54fc",
+          "manyType": "ri.ontology.main.object-type.ebf83292-e57e-4692-9fec-cff04a8260fc"
+        }
+      },
+      "entityConfig": {
+        "objectDbTypeConfigs": {
+          "highbury": {
+            "objectDbConfigs": {
+              "ri.highbury.main.cluster.1": {
+                "configValue": "{}"
+              }
+            }
+          }
+        }
+      },
+      "targetStorageBackend": {
+        "type": "objectStorageV2",
+        "objectStorageV2": {}
+      },
+      "arePatchesEnabled": true,
+      "migrationStatus": {
+        "type": "migrationNotAttempted",
+        "migrationNotAttempted": {}
+      }
+    }
+  ],
+  "actionTypes": [],
+  "interfaces": [],
+  "sharedProperties": [],
+  "typeGroups": [
+    {
+      "rid": "ri.ontology.main.type-group.8abf39f0-46aa-4113-8240-223affcc4a13",
+      "id": "supply_chain",
+      "apiName": "SupplyChain",
+      "displayMetadata": {
+        "displayName": "Supply Chain",
+        "description": "Supply chain management objects",
+        "icon": {
+          "type": "blueprint",
+          "blueprint": {
+            "color": "#8E44AD",
+            "locator": "truck"
+          }
+        }
+      },
+      "status": {
+        "type": "experimental",
+        "experimental": {}
+      }
+    }
+  ]
+}
